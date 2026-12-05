@@ -45,7 +45,7 @@ export class CategoriesService {
   }
 
   async findAll(vendorId?: string, vendorSlug?: string) {
-    const where: any = {};
+    const where: any = { isActive: true };
 
     if (vendorId) {
       where.OR = [

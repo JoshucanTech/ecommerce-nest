@@ -29,52 +29,111 @@ export class VendorsService {
     createVendorApplicationDto: CreateVendorApplicationDto,
     userId: string,
   ) {
-    // Check if user already has an application
-    const existingApplication = await this.prisma.vendorApplication.findUnique({
-      where: { userId },
-    });
+    const businessName = createVendorApplicationDto.businessName.trim();
+    const businessEmail = createVendorApplicationDto.businessEmail
+      .trim()
+      .toLowerCase();
+    const requestedCategoryIds = [
+      ...new Set(createVendorApplicationDto.requestedCategoryIds ?? []),
+    ];
 
-    if (existingApplication) {
-      throw new ConflictException('User already has a vendor application');
-    }
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const [existingApplication, existingVendor, applicationEmail, vendorEmail] =
+          await Promise.all([
+            transaction.vendorApplication.findUnique({ where: { userId } }),
+            transaction.vendor.findUnique({ where: { userId } }),
+            transaction.vendorApplication.findFirst({
+              where: {
+                businessEmail: { equals: businessEmail, mode: 'insensitive' },
+              },
+              select: { id: true },
+            }),
+            transaction.vendor.findFirst({
+              where: {
+                businessEmail: { equals: businessEmail, mode: 'insensitive' },
+              },
+              select: { id: true },
+            }),
+          ]);
 
-    // Check if user is already a vendor
-    const existingVendor = await this.prisma.vendor.findUnique({
-      where: { userId },
-    });
+        if (existingApplication) {
+          throw new ConflictException('User already has a vendor application');
+        }
 
-    if (existingVendor) {
-      throw new ConflictException('User is already a vendor');
-    }
+        if (existingVendor) {
+          throw new ConflictException('User is already a vendor');
+        }
 
-    // Check if business email is unique
-    const emailExists = await this.prisma.vendorApplication.findUnique({
-      where: { businessEmail: createVendorApplicationDto.businessEmail },
-    });
+        if (applicationEmail || vendorEmail) {
+          throw new ConflictException('Business email already in use');
+        }
 
-    if (emailExists) {
-      throw new ConflictException('Business email already in use');
-    }
-
-    // Create vendor application
-    return this.prisma.vendorApplication.create({
-      data: {
-        ...createVendorApplicationDto,
-        userId,
-
-        businessAddress: {
-          create: [
-            {
-              street: '123 Main St',
-              city: 'New York',
-              country: 'USA',
-              postalCode: '10001',
-              state: 'NY',
+        if (requestedCategoryIds.length) {
+          const validCategoryCount = await transaction.category.count({
+            where: {
+              id: { in: requestedCategoryIds },
+              isActive: true,
             },
-          ],
-        },
-      },
-    });
+          });
+          if (validCategoryCount !== requestedCategoryIds.length) {
+            throw new BadRequestException(
+              'One or more selected product categories are unavailable',
+            );
+          }
+        }
+
+        const {
+          businessAddress,
+          requestedCategoryIds: _requestedCategoryIds,
+          userId: _clientUserId,
+          documents,
+          ...applicationData
+        } = createVendorApplicationDto;
+
+        const application = await transaction.vendorApplication.create({
+          data: {
+            ...applicationData,
+            businessName,
+            businessEmail,
+            userId,
+            requestedCategoryIds,
+            ...(documents ? { documents } : {}),
+            businessAddress: {
+              create: {
+                ...businessAddress,
+                isDefault: true,
+              },
+            },
+          },
+          select: {
+            id: true,
+            businessName: true,
+            status: true,
+            notes: true,
+            createdAt: true,
+            reviewedAt: true,
+          },
+        });
+
+        await transaction.user.update({
+          where: { id: userId },
+          data: { vendorApplicationId: application.id },
+        });
+
+        return application;
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A vendor application already exists for these details',
+        );
+      }
+      throw error;
+    }
   }
 
   async getApplications(
@@ -85,7 +144,9 @@ export class VendorsService {
       status?: string;
     }
   ) {
-    const { page, limit, status } = params;
+    const page = Math.max(1, Math.floor(params.page));
+    const limit = Math.min(50, Math.max(1, Math.floor(params.limit)));
+    const { status } = params;
     const skip = (page - 1) * limit;
 
     const user = await this.prisma.user.findUnique({
@@ -106,10 +167,13 @@ export class VendorsService {
       throw new NotFoundException('User not found');
     }
 
-    let where: any = {};
+    let where: Prisma.VendorApplicationWhereInput = {};
 
     if (status) {
-      where.status = status;
+      if (!Object.values(ApplicationStatus).includes(status as ApplicationStatus)) {
+        throw new BadRequestException('Invalid vendor application status');
+      }
+      where.status = status as ApplicationStatus;
     }
 
     if (user.role === 'SUB_ADMIN') {
@@ -135,13 +199,14 @@ export class VendorsService {
     }
 
     const [applications, total] = await Promise.all([
-      this.prisma.vendor.findMany({
+      this.prisma.vendorApplication.findMany({
         where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          user: {
+          businessAddress: true,
+          User: {
             select: {
               id: true,
               firstName: true,
@@ -168,22 +233,141 @@ export class VendorsService {
   }
 
   async getApplicationByUserId(userId: string) {
+    return this.prisma.vendorApplication.findUnique({
+      where: { userId },
+      include: {
+        businessAddress: true,
+      },
+    });
+  }
+
+  async updateMyApplication(
+    userId: string,
+    dto: CreateVendorApplicationDto,
+  ) {
     const application = await this.prisma.vendorApplication.findUnique({
       where: { userId },
     });
-
     if (!application) {
       throw new NotFoundException('Vendor application not found');
     }
+    if (application.status !== ApplicationStatus.NEEDS_INFO) {
+      throw new BadRequestException(
+        'This application is not waiting for additional information',
+      );
+    }
 
-    return application;
+    const businessEmail = dto.businessEmail.trim().toLowerCase();
+    const existingEmail = await this.prisma.vendorApplication.findFirst({
+      where: { businessEmail, id: { not: application.id } },
+      select: { id: true },
+    });
+    if (existingEmail) {
+      throw new ConflictException('Business email already in use');
+    }
+
+    const requestedCategoryIds = [
+      ...new Set(dto.requestedCategoryIds ?? []),
+    ];
+    if (requestedCategoryIds.length) {
+      const validCategoryCount = await this.prisma.category.count({
+        where: { id: { in: requestedCategoryIds }, isActive: true },
+      });
+      if (validCategoryCount !== requestedCategoryIds.length) {
+        throw new BadRequestException(
+          'One or more selected product categories are unavailable',
+        );
+      }
+    }
+
+    const {
+      businessAddress,
+      requestedCategoryIds: _requestedCategoryIds,
+      userId: _clientUserId,
+      documents,
+      ...applicationData
+    } = dto;
+
+    return this.prisma.$transaction(async (transaction) => {
+      const result = await transaction.vendorApplication.updateMany({
+        where: {
+          id: application.id,
+          status: ApplicationStatus.NEEDS_INFO,
+        },
+        data: {
+          ...applicationData,
+          businessName: dto.businessName.trim(),
+          businessEmail,
+          requestedCategoryIds,
+          ...(documents ? { documents } : {}),
+          status: ApplicationStatus.PENDING,
+          notes: null,
+          reviewedAt: null,
+          reviewedBy: null,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new BadRequestException(
+          'This application is no longer waiting for additional information',
+        );
+      }
+
+      await transaction.vendorAddress.deleteMany({
+        where: { vendorApplicationId: application.id },
+      });
+      await transaction.vendorAddress.create({
+        data: {
+          ...businessAddress,
+          isDefault: true,
+          vendorApplicationId: application.id,
+        },
+      });
+
+      return transaction.vendorApplication.findUniqueOrThrow({
+        where: { id: application.id },
+        include: { businessAddress: true },
+      });
+    });
+  }
+
+  async requestApplicationInfo(id: string, reviewerId: string, notes: string) {
+    const application = await this.prisma.vendorApplication.findUnique({
+      where: { id },
+      select: { id: true, status: true },
+    });
+    if (!application) {
+      throw new NotFoundException(`Vendor application with ID ${id} not found`);
+    }
+    if (application.status !== ApplicationStatus.PENDING) {
+      throw new BadRequestException(
+        'Only pending applications can be sent back for changes',
+      );
+    }
+
+    const result = await this.prisma.vendorApplication.updateMany({
+      where: { id, status: ApplicationStatus.PENDING },
+      data: {
+        status: ApplicationStatus.NEEDS_INFO,
+        notes: notes.trim(),
+        reviewedAt: new Date(),
+        reviewedBy: reviewerId,
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new BadRequestException('Application is no longer pending review');
+    }
+
+    return this.prisma.vendorApplication.findUniqueOrThrow({ where: { id } });
   }
 
   async getApplicationById(id: string) {
-    const application = await this.prisma.vendor.findUnique({
+    const application = await this.prisma.vendorApplication.findUnique({
       where: { id },
       include: {
-        user: {
+        businessAddress: true,
+        User: {
           select: {
             id: true,
             firstName: true,
@@ -255,11 +439,10 @@ export class VendorsService {
     });
   }
 
-  async approveApplication(id: string) {
-    const application = await this.prisma.vendor.findUnique({
+  async approveApplication(id: string, reviewerId: string) {
+    const application = await this.prisma.vendorApplication.findUnique({
       where: { id },
       include: {
-        user: true,
         businessAddress: true,
       },
     });
@@ -268,8 +451,10 @@ export class VendorsService {
       throw new NotFoundException(`Vendor application with ID ${id} not found`);
     }
 
-    if (application.status === 'APPROVED') {
-      throw new BadRequestException('Application is already approved');
+    if (application.status !== ApplicationStatus.PENDING) {
+      throw new BadRequestException(
+        `Only pending applications can be approved (current status: ${application.status})`,
+      );
     }
 
     const existingVendor = await this.prisma.vendor.findUnique({
@@ -280,6 +465,13 @@ export class VendorsService {
       throw new ConflictException('User is already a vendor');
     }
 
+    const businessAddress = application.businessAddress[0];
+    if (!businessAddress) {
+      throw new BadRequestException(
+        'Vendor application is missing a business address',
+      );
+    }
+
     const slug = await generateSlug(application.businessName, async (slug) => {
       const exists = await this.prisma.vendor.findUnique({
         where: { slug },
@@ -287,38 +479,52 @@ export class VendorsService {
       return !exists;
     });
 
-    await this.prisma.user.update({
-      where: { id: application.userId },
-      data: { role: 'VENDOR' },
-    });
+    const vendor = await this.prisma.$transaction(async (transaction) => {
+      const reviewResult = await transaction.vendorApplication.updateMany({
+        where: { id, status: ApplicationStatus.PENDING },
+        data: {
+          status: ApplicationStatus.APPROVED,
+          reviewedAt: new Date(),
+          reviewedBy: reviewerId,
+          notes: 'Application approved. Vendor account created.',
+        },
+      });
 
-    const vendor = await this.prisma.vendor.create({
-      data: {
-        userId: application.userId,
-        businessName: application.businessName,
-        businessEmail: application.businessEmail,
-        businessPhone: application.businessPhone,
-        businessLogo: application.businessLogo,
-        description: application.description,
-        slug,
-        businessAddress: {
-          create: {
-            street: application.businessAddress[0].street,
-            city: application.businessAddress[0].city,
-            country: application.businessAddress[0].country,
-            postalCode: application.businessAddress[0].postalCode,
-            state: application.businessAddress[0].state,
+      if (reviewResult.count !== 1) {
+        throw new BadRequestException('Application is no longer pending review');
+      }
+
+      await transaction.user.update({
+        where: { id: application.userId },
+        data: { role: 'VENDOR' },
+      });
+
+      const createdVendor = await transaction.vendor.create({
+        data: {
+          userId: application.userId,
+          businessName: application.businessName,
+          businessEmail: application.businessEmail,
+          businessPhone: application.businessPhone,
+          businessLogo: application.businessLogo,
+          description: application.description,
+          website: application.website,
+          status: ApplicationStatus.APPROVED,
+          isActive: true,
+          slug,
+          businessAddress: {
+            create: {
+              street: businessAddress.street,
+              city: businessAddress.city,
+              country: businessAddress.country,
+              postalCode: businessAddress.postalCode,
+              state: businessAddress.state,
+              isDefault: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    await this.prisma.vendorApplication.update({
-      where: { id },
-      data: {
-        status: 'APPROVED',
-        notes: 'Application approved. Vendor account created.',
-      },
+      return createdVendor;
     });
 
     return {
@@ -343,7 +549,7 @@ export class VendorsService {
     };
   }
 
-  async rejectApplication(id: string, notes?: string) {
+  async rejectApplication(id: string, reviewerId: string, notes?: string) {
     const application = await this.prisma.vendorApplication.findUnique({
       where: { id },
     });
@@ -352,17 +558,25 @@ export class VendorsService {
       throw new NotFoundException(`Vendor application with ID ${id} not found`);
     }
 
-    if (application.status === 'REJECTED') {
-      throw new BadRequestException('Application is already rejected');
+    if (application.status !== ApplicationStatus.PENDING) {
+      throw new BadRequestException(
+        `Only pending applications can be rejected (current status: ${application.status})`,
+      );
     }
 
-    await this.prisma.vendorApplication.update({
-      where: { id },
+    const result = await this.prisma.vendorApplication.updateMany({
+      where: { id, status: ApplicationStatus.PENDING },
       data: {
-        status: 'REJECTED',
-        notes: notes || 'Application rejected.',
+        status: ApplicationStatus.REJECTED,
+        reviewedAt: new Date(),
+        reviewedBy: reviewerId,
+        notes: notes?.trim() || 'Application rejected.',
       },
     });
+
+    if (result.count !== 1) {
+      throw new BadRequestException('Application is no longer pending review');
+    }
 
     return {
       message: 'Application rejected successfully',

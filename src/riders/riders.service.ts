@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRiderApplicationDto } from './dto/create-rider-application.dto';
-import { Prisma } from '@prisma/client';
+import { ApplicationStatus, Prisma } from '@prisma/client';
 import { calculateDistance } from '../utils/geo';
 
 @Injectable()
@@ -111,8 +111,88 @@ export class RidersService {
     if (!application) {
       throw new NotFoundException('Rider application not found');
     }
-
     return application;
+  }
+
+  async updateMyApplication(
+    userId: string,
+    dto: CreateRiderApplicationDto,
+  ) {
+    const application = await this.prisma.riderApplication.findUnique({
+      where: { userId },
+    });
+    if (!application) {
+      throw new NotFoundException('Rider application not found');
+    }
+    if (application.status !== ApplicationStatus.NEEDS_INFO) {
+      throw new BadRequestException(
+        'This application is not waiting for additional information',
+      );
+    }
+
+    const licenseInUse = await this.prisma.riderApplication.findFirst({
+      where: { licenseNumber: dto.licenseNumber, id: { not: application.id } },
+      select: { id: true },
+    });
+    if (licenseInUse) {
+      throw new ConflictException('License number already in use');
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const result = await transaction.riderApplication.updateMany({
+        where: {
+          id: application.id,
+          status: ApplicationStatus.NEEDS_INFO,
+        },
+        data: {
+          vehicleType: dto.vehicleType,
+          vehiclePlate: dto.vehiclePlate,
+          licenseNumber: dto.licenseNumber,
+          identityDocument: dto.identityDocument,
+          status: ApplicationStatus.PENDING,
+          notes: null,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new BadRequestException(
+          'This application is no longer waiting for additional information',
+        );
+      }
+
+      return transaction.riderApplication.findUniqueOrThrow({
+        where: { id: application.id },
+      });
+    });
+  }
+
+  async requestApplicationInfo(id: string, notes: string) {
+    const application = await this.prisma.riderApplication.findUnique({
+      where: { id },
+      select: { id: true, status: true },
+    });
+    if (!application) {
+      throw new NotFoundException(`Rider application with ID ${id} not found`);
+    }
+    if (application.status !== ApplicationStatus.PENDING) {
+      throw new BadRequestException(
+        'Only pending applications can be sent back for changes',
+      );
+    }
+
+    const result = await this.prisma.riderApplication.updateMany({
+      where: { id, status: ApplicationStatus.PENDING },
+      data: {
+        status: ApplicationStatus.NEEDS_INFO,
+        notes: notes.trim(),
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new BadRequestException('Application is no longer pending review');
+    }
+
+    return this.prisma.riderApplication.findUniqueOrThrow({ where: { id } });
   }
 
   async getRiderByUserId(userId: string) {
@@ -184,64 +264,57 @@ export class RidersService {
   }
 
   async approveApplication(id: string) {
-    // Check if application exists
-    const application = await this.prisma.riderApplication.findUnique({
-      where: { id },
-      include: {
-        user: true,
-      },
+    return this.prisma.$transaction(async (transaction) => {
+      const application = await transaction.riderApplication.findUnique({
+        where: { id },
+      });
+
+      if (!application) {
+        throw new NotFoundException(`Rider application with ID ${id} not found`);
+      }
+
+      const reviewResult = await transaction.riderApplication.updateMany({
+        where: { id, status: ApplicationStatus.PENDING },
+        data: {
+          status: ApplicationStatus.APPROVED,
+          notes: 'Application approved. Rider account created.',
+        },
+      });
+      if (reviewResult.count !== 1) {
+        throw new BadRequestException(
+          'Application is no longer pending review',
+        );
+      }
+
+      const existingRider = await transaction.rider.findUnique({
+        where: { userId: application.userId },
+      });
+      if (existingRider) {
+        throw new ConflictException('User is already a rider');
+      }
+
+      await transaction.user.update({
+        where: { id: application.userId },
+        data: { role: 'RIDER' },
+      });
+
+      const rider = await transaction.rider.create({
+        data: {
+          userId: application.userId,
+          vehicleType: application.vehicleType,
+          vehiclePlate: application.vehiclePlate,
+          licenseNumber: application.licenseNumber,
+          identityDocument: application.identityDocument,
+          isVerified: true,
+          status: 'APPROVED',
+        },
+      });
+
+      return {
+        message: 'Application approved successfully',
+        rider,
+      };
     });
-
-    if (!application) {
-      throw new NotFoundException(`Rider application with ID ${id} not found`);
-    }
-
-    // Check if application is already approved
-    if (application.status === 'APPROVED') {
-      throw new BadRequestException('Application is already approved');
-    }
-
-    // Check if user is already a rider
-    const existingRider = await this.prisma.rider.findUnique({
-      where: { userId: application.userId },
-    });
-
-    if (existingRider) {
-      throw new ConflictException('User is already a rider');
-    }
-
-    // Update user role to RIDER
-    await this.prisma.user.update({
-      where: { id: application.userId },
-      data: { role: 'RIDER' },
-    });
-
-    // Create rider
-    const rider = await this.prisma.rider.create({
-      data: {
-        userId: application.userId,
-        vehicleType: application.vehicleType,
-        vehiclePlate: application.vehiclePlate,
-        licenseNumber: application.licenseNumber,
-        identityDocument: application.identityDocument,
-        isVerified: true, // Auto-verify on approval
-        status: 'APPROVED',
-      },
-    });
-
-    // Update application status
-    await this.prisma.riderApplication.update({
-      where: { id },
-      data: {
-        status: 'APPROVED',
-        notes: 'Application approved. Rider account created.',
-      },
-    });
-
-    return {
-      message: 'Application approved successfully',
-      rider,
-    };
   }
 
   async rejectApplication(id: string, notes?: string) {
@@ -254,19 +327,22 @@ export class RidersService {
       throw new NotFoundException(`Rider application with ID ${id} not found`);
     }
 
-    // Check if application is already rejected
-    if (application.status === 'REJECTED') {
-      throw new BadRequestException('Application is already rejected');
+    if (application.status !== ApplicationStatus.PENDING) {
+      throw new BadRequestException(
+        'Only pending applications can be rejected',
+      );
     }
 
-    // Update application status
-    await this.prisma.riderApplication.update({
-      where: { id },
+    const result = await this.prisma.riderApplication.updateMany({
+      where: { id, status: ApplicationStatus.PENDING },
       data: {
-        status: 'REJECTED',
-        notes: notes || 'Application rejected.',
+        status: ApplicationStatus.REJECTED,
+        notes: notes?.trim() || 'Application rejected.',
       },
     });
+    if (result.count !== 1) {
+      throw new BadRequestException('Application is no longer pending review');
+    }
 
     return {
       message: 'Application rejected successfully',

@@ -1,23 +1,63 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsEmail,
   IsArray,
   IsOptional,
   IsUUID,
+  IsIn,
+  IsUrl,
+  ValidateNested,
+  ArrayMaxSize,
+  ArrayUnique,
+  MaxLength,
+  MinLength,
+  Matches,
 } from 'class-validator';
-import { VendorAddress } from '@prisma/client';
+
+export class VendorApplicationAddressDto {
+  @ApiProperty({ example: '123 Market Street' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(160)
+  street: string;
+
+  @ApiProperty({ example: 'Lagos' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  city: string;
+
+  @ApiProperty({ example: 'Lagos State' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  state: string;
+
+  @ApiProperty({ example: '100001' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(20)
+  postalCode: string;
+
+  @ApiProperty({ example: 'Nigeria' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  country: string;
+}
 
 export class CreateVendorApplicationDto {
-  @ApiProperty({
-    description: 'user id',
-    example: 'asdf-321f-1234-1234-123456789000',
-  })
+  @ApiPropertyOptional({ description: 'Accepted for legacy clients; authenticated user identity is authoritative.' })
+  @IsOptional()
   @IsUUID()
-  userId: string;
+  userId?: string;
 
   @ApiProperty({ description: 'Business name', example: 'Tech Gadgets' })
   @IsString()
+  @MinLength(2)
+  @MaxLength(120)
   businessName: string;
 
   @ApiProperty({
@@ -25,18 +65,22 @@ export class CreateVendorApplicationDto {
     example: 'contact@techgadgets.com',
   })
   @IsEmail()
+  @MaxLength(254)
   businessEmail: string;
 
   @ApiProperty({ description: 'Business phone', example: '+1234567890' })
   @IsString()
+  @Matches(/^[+()\d.\-\s]{7,30}$/)
   businessPhone: string;
 
-  @ApiProperty({
-    description: 'Business address',
-    example: '123 Business St, New York, NY 10001',
-  })
-  @IsOptional()
-  businessAddress: VendorAddress;
+  @ApiProperty({ description: 'Business structure', enum: ['individual', 'llc', 'corporation', 'partnership', 'other'] })
+  @IsIn(['individual', 'llc', 'corporation', 'partnership', 'other'])
+  businessType: string;
+
+  @ApiProperty({ description: 'Business address', type: VendorApplicationAddressDto })
+  @ValidateNested()
+  @Type(() => VendorApplicationAddressDto)
+  businessAddress: VendorApplicationAddressDto;
 
   @ApiPropertyOptional({
     description: 'Business logo URL',
@@ -44,22 +88,46 @@ export class CreateVendorApplicationDto {
   })
   @IsOptional()
   @IsString()
+  @IsUrl({ require_protocol: true })
   businessLogo?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Business description',
     example: 'We sell high-quality tech gadgets and accessories.',
   })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
+  description: string;
+
+  @ApiPropertyOptional({
+    description: 'Business website',
+    example: 'https://example.com',
+  })
   @IsOptional()
   @IsString()
-  description?: string;
+  @IsUrl({ require_protocol: true })
+  @MaxLength(2048)
+  website?: string;
 
-  @ApiProperty({
-    description: 'Document URLs',
+  @ApiPropertyOptional({
+    description: 'Requested product category IDs',
     type: [String],
-    example: ['https://example.com/doc1.pdf', 'https://example.com/doc2.pdf'],
   })
+  @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  documents: string[];
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  requestedCategoryIds?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Document URLs retained for existing clients',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsUrl({ require_protocol: true }, { each: true })
+  documents?: string[];
 }

@@ -132,4 +132,51 @@ export class UploadsController {
             url: publicUrl,
         };
     }
+
+    @Post('rider-document')
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard)
+    @ApiOperation({ summary: 'Upload a rider identity document' })
+    @ApiConsumes('multipart/form-data')
+    @UseInterceptors(
+        FileInterceptor('file', {
+            storage: diskStorage({
+                destination: './uploads/riders',
+                filename: (req, file, cb) => {
+                    const randomName = Array(32)
+                        .fill(null)
+                        .map(() => Math.round(Math.random() * 16).toString(16))
+                        .join('');
+                    cb(null, `${randomName}${extname(file.originalname).toLowerCase()}`);
+                },
+            }),
+            fileFilter: (req, file, cb) => {
+                const allowedMimeTypes = [
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp',
+                    'application/pdf',
+                ];
+                const allowedExtension = /\.(jpe?g|png|webp|pdf)$/i.test(file.originalname);
+                if (!allowedExtension || !allowedMimeTypes.includes(file.mimetype)) {
+                    return cb(
+                        new BadRequestException('Upload a JPG, PNG, WEBP, or PDF document'),
+                        false,
+                    );
+                }
+                cb(null, true);
+            },
+            limits: { fileSize: 5 * 1024 * 1024 },
+        }),
+    )
+    async uploadRiderDocument(@UploadedFile() file: Express.Multer.File) {
+        if (!file) {
+            throw new BadRequestException('A rider identity document is required');
+        }
+
+        return {
+            message: 'Rider document uploaded successfully',
+            url: this.uploadsService.getPublicUrl(file.filename, 'riders'),
+        };
+    }
 }

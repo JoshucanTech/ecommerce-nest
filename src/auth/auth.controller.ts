@@ -42,9 +42,9 @@ export class AuthController {
   @Post('register')
   @Public()
   @ApiOperation({
-    summary: 'Register a new user now',
+    summary: 'Register a new buyer account',
     description:
-      'Create a new user account with email and password. The user will be assigned the BUYER role by default unless specified otherwise.',
+      'Create a new account with email and password. Public registration always assigns the BUYER role; vendor access is granted after application approval.',
   })
   @ApiBody({
     description: 'User registration data',
@@ -58,17 +58,6 @@ export class AuthController {
           firstName: 'John',
           lastName: 'Doe',
           phone: '+1234567890',
-        },
-      },
-      vendor: {
-        summary: 'Register as a vendor',
-        value: {
-          email: 'vendor@example.com',
-          password: 'VendorPass123!',
-          firstName: 'Jane',
-          lastName: 'Smith',
-          phone: '+1987654321',
-          role: 'VENDOR',
         },
       },
     },
@@ -128,6 +117,16 @@ export class AuthController {
   @ApiResponse({ status: 409, description: 'Conflict - Email already exists' })
   register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
+  }
+
+  @Post('admin/register')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUB_ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a user from the admin user-management page' })
+  @ApiResponse({ status: 201, description: 'User created successfully' })
+  registerAsAdmin(@Body() registerDto: RegisterDto) {
+    return this.authService.registerAsAdmin(registerDto);
   }
 
   @Post('login')

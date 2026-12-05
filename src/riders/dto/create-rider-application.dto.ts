@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsEnum, IsOptional } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsUrl } from 'class-validator';
 import { VehicleType } from '@prisma/client';
 
 export class CreateRiderApplicationDto {
@@ -28,9 +28,11 @@ export class CreateRiderApplicationDto {
     example: 'https://example.com/id-document.pdf',
   })
   @IsString()
+  @IsUrl({ require_protocol: true, require_tld: false })
   identityDocument: string;
 
-  @ApiProperty({ description: 'User ID', example: '1234-5678-9012' })
+  @ApiPropertyOptional({ description: 'Accepted for legacy clients; authenticated user identity is authoritative.' })
+  @IsOptional()
   @IsString()
-  userId: string;
+  userId?: string;
 }

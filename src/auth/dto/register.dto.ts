@@ -32,7 +32,8 @@ export class RegisterDto {
   phone?: string;
 
   @ApiPropertyOptional({
-    description: 'User role',
+    description:
+      'User role for authenticated admin-created accounts. Public registration always assigns BUYER.',
     enum: UserRole,
     default: UserRole.BUYER,
     example: UserRole.BUYER,

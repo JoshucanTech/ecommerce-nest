@@ -22,6 +22,7 @@ import { RidersService } from './riders.service';
 import { CreateRiderApplicationDto } from './dto/create-rider-application.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { UpdateRiderApplicationDto } from './dto/update-rider-application.dto';
+import { RequestRiderApplicationInfoDto } from './dto/request-rider-application-info.dto';
 import { UpdateLocationDto } from './dto/update-location.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -285,6 +286,17 @@ export class RidersController {
     return this.ridersService.getApplicationByUserId(user.id);
   }
 
+  @Patch('me/application')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a rider application returned for changes' })
+  updateMyApplication(
+    @Body() dto: CreateRiderApplicationDto,
+    @CurrentUser() user,
+  ) {
+    return this.ridersService.updateMyApplication(user.id, dto);
+  }
+
   @Get('me/profile')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -411,6 +423,18 @@ export class RidersController {
   @ApiResponse({ status: 404, description: 'Application not found' })
   rejectApplication(@Param('id') id: string, @Body() body: { notes?: string }) {
     return this.ridersService.rejectApplication(id, body.notes);
+  }
+
+  @Post('applications/:id/request-info')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Request additional rider application information' })
+  requestApplicationInfo(
+    @Param('id') id: string,
+    @Body() dto: RequestRiderApplicationInfoDto,
+  ) {
+    return this.ridersService.requestApplicationInfo(id, dto.notes);
   }
 
   @Get()

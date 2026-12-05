@@ -57,6 +57,8 @@ model VendorApplication {
   reviewedAt      DateTime?
   reviewedBy      String?
   website         String?
+  businessType    String            @default("other")
+  requestedCategoryIds String[]      @default([])
   themeColor      String?           @default("#000000")
   accentColor     String?           @default("#ffffff")
   tagline         String?
@@ -64,6 +66,7 @@ model VendorApplication {
   User            User[]
   businessAddress VendorAddress[]
 
+  @@index([status, createdAt])
   @@map("vendor_applications")
 }
 
@@ -90,6 +93,7 @@ model VendorAddress {
 
 enum ApplicationStatus {
   PENDING
+  NEEDS_INFO
   APPROVED
   REJECTED
 }

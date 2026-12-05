@@ -9,6 +9,8 @@ export class UploadsService {
 
     constructor(private configService: ConfigService) {
         this.ensureUploadsDir();
+        this.ensureUploadsDir('vendors');
+        this.ensureUploadsDir('riders');
     }
 
     private ensureUploadsDir(category: string = 'avatars') {
@@ -20,7 +22,10 @@ export class UploadsService {
     }
 
     getPublicUrl(filename: string, category: string = 'avatars'): string {
-        const apiUrl = this.configService.get<string>('API_URL') || 'http://localhost:3000';
+        const port =
+            this.configService.get<string>('PORT') || process.env.PORT || '3000';
+        const apiUrl =
+            this.configService.get<string>('API_URL') || `http://localhost:${port}`;
         // Remove trailing slash if present
         let baseUrl = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
 
