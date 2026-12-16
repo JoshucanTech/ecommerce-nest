@@ -11,6 +11,8 @@ export class UploadsService {
         this.ensureUploadsDir();
         this.ensureUploadsDir('vendors');
         this.ensureUploadsDir('riders');
+        this.ensurePrivateVendorDocumentsDir();
+        this.ensurePrivateRiderDocumentsDir();
     }
 
     private ensureUploadsDir(category: string = 'avatars') {
@@ -37,5 +39,45 @@ export class UploadsService {
         const publicUrl = `${baseUrl}/uploads/${category}/${filename}`;
         this.logger.log(`Generated public URL for ${category}: ${publicUrl}`);
         return publicUrl;
+    }
+
+    getPrivateVendorDocumentsDirectory(): string {
+        return path.resolve(process.cwd(), 'private-uploads', 'vendor-documents');
+    }
+
+    getPrivateVendorDocumentUrl(filename: string): string {
+        const apiUrl =
+            this.configService.get<string>('API_URL') ||
+            `http://localhost:${this.configService.get<string>('PORT') || process.env.PORT || '3000'}`;
+        const baseUrl = apiUrl.replace(/\/+$/, '').replace(/\/api$/, '');
+        return `${baseUrl}/api/uploads/vendor-documents/${filename}`;
+    }
+
+    getPrivateRiderDocumentsDirectory(): string {
+        return path.resolve(process.cwd(), 'private-uploads', 'rider-documents');
+    }
+
+    getPrivateRiderDocumentUrl(filename: string): string {
+        const apiUrl =
+            this.configService.get<string>('API_URL') ||
+            `http://localhost:${this.configService.get<string>('PORT') || process.env.PORT || '3000'}`;
+        const baseUrl = apiUrl.replace(/\/+$/, '').replace(/\/api$/, '');
+        return `${baseUrl}/api/uploads/rider-documents/${filename}`;
+    }
+
+    private ensurePrivateVendorDocumentsDir() {
+        const directory = this.getPrivateVendorDocumentsDirectory();
+        if (!fs.existsSync(directory)) {
+            fs.mkdirSync(directory, { recursive: true });
+            this.logger.log(`Created private document directory: ${directory}`);
+        }
+    }
+
+    private ensurePrivateRiderDocumentsDir() {
+        const directory = this.getPrivateRiderDocumentsDirectory();
+        if (!fs.existsSync(directory)) {
+            fs.mkdirSync(directory, { recursive: true });
+            this.logger.log(`Created directory: ${directory}`);
+        }
     }
 }

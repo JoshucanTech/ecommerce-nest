@@ -98,7 +98,11 @@ export class VendorsService {
             businessEmail,
             userId,
             requestedCategoryIds,
-            ...(documents ? { documents } : {}),
+            ...(documents
+              ? {
+                  documents: documents.map(({ type, url }) => ({ type, url })),
+                }
+              : {}),
             businessAddress: {
               create: {
                 ...businessAddress,
@@ -299,7 +303,11 @@ export class VendorsService {
           businessName: dto.businessName.trim(),
           businessEmail,
           requestedCategoryIds,
-          ...(documents ? { documents } : {}),
+          ...(documents
+            ? {
+                documents: documents.map(({ type, url }) => ({ type, url })),
+              }
+            : {}),
           status: ApplicationStatus.PENDING,
           notes: null,
           reviewedAt: null,
@@ -419,10 +427,16 @@ export class VendorsService {
       }
     }
 
+    const { documents, ...applicationData } = updateVendorApplicationDto;
     return this.prisma.vendorApplication.update({
       where: { id },
       data: {
-        ...updateVendorApplicationDto,
+        ...applicationData,
+        ...(documents
+          ? {
+              documents: documents.map(({ type, url }) => ({ type, url })),
+            }
+          : {}),
         businessAddress: {
           update: {
             where: { id: vendorAddress.id },
@@ -454,6 +468,36 @@ export class VendorsService {
     if (application.status !== ApplicationStatus.PENDING) {
       throw new BadRequestException(
         `Only pending applications can be approved (current status: ${application.status})`,
+      );
+    }
+
+    const applicationDocuments = Array.isArray(application.documents)
+      ? application.documents
+      : [];
+    const hasDocument = (type: string) =>
+      applicationDocuments.some(
+        (document) =>
+          !!document &&
+          typeof document === 'object' &&
+          !Array.isArray(document) &&
+          'type' in document &&
+          document.type === type &&
+          'url' in document &&
+          typeof document.url === 'string',
+      );
+    const requiredDocumentTypes = [
+      'GOVERNMENT_ID',
+      'PROOF_OF_ADDRESS',
+      ...(application.businessType === 'individual'
+        ? []
+        : ['BUSINESS_REGISTRATION']),
+    ];
+    const missingDocuments = requiredDocumentTypes.filter(
+      (type) => !hasDocument(type),
+    );
+    if (missingDocuments.length) {
+      throw new BadRequestException(
+        `Cannot approve this application until required verification documents are provided: ${missingDocuments.join(', ')}`,
       );
     }
 

@@ -43,28 +43,28 @@ model Vendor {
 }
 
 model VendorApplication {
-  id              String            @id @default(uuid())
-  userId          String            @unique
-  businessName    String
-  businessEmail   String            @unique
-  businessPhone   String
-  businessLogo    String?
-  description     String?
-  status          ApplicationStatus @default(PENDING)
-  notes           String?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  reviewedAt      DateTime?
-  reviewedBy      String?
-  website         String?
-  businessType    String            @default("other")
-  requestedCategoryIds String[]      @default([])
-  themeColor      String?           @default("#000000")
-  accentColor     String?           @default("#ffffff")
-  tagline         String?
-  documents       Json?
-  User            User[]
-  businessAddress VendorAddress[]
+  id                   String            @id @default(uuid())
+  userId               String            @unique
+  businessName         String
+  businessEmail        String            @unique
+  businessPhone        String
+  businessLogo         String?
+  description          String?
+  status               ApplicationStatus @default(PENDING)
+  notes                String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  reviewedAt           DateTime?
+  reviewedBy           String?
+  website              String?
+  businessType         String            @default("other")
+  requestedCategoryIds String[]          @default([])
+  themeColor           String?           @default("#000000")
+  accentColor          String?           @default("#ffffff")
+  tagline              String?
+  documents            Json?
+  User                 User[]
+  businessAddress      VendorAddress[]
 
   @@index([status, createdAt])
   @@map("vendor_applications")

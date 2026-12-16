@@ -6,12 +6,33 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRiderApplicationDto } from './dto/create-rider-application.dto';
-import { ApplicationStatus, Prisma } from '@prisma/client';
+import { UpdateRiderApplicationDto } from './dto/update-rider-application.dto';
+import { ApplicationStatus, Prisma, VehicleType } from '@prisma/client';
 import { calculateDistance } from '../utils/geo';
 
 @Injectable()
 export class RidersService {
   constructor(private prisma: PrismaService) { }
+
+  private validateApplicantDetails(dateOfBirth: string) {
+    const birthDate = new Date(dateOfBirth);
+    if (Number.isNaN(birthDate.getTime())) {
+      throw new BadRequestException('Enter a valid date of birth');
+    }
+
+    const today = new Date();
+    const minimumBirthDate = new Date(
+      Date.UTC(
+        today.getUTCFullYear() - 18,
+        today.getUTCMonth(),
+        today.getUTCDate(),
+      ),
+    );
+    if (birthDate > minimumBirthDate) {
+      throw new BadRequestException('Rider applicants must be at least 18 years old');
+    }
+    return birthDate;
+  }
 
   async apply(
     createRiderApplicationDto: CreateRiderApplicationDto,
@@ -36,9 +57,21 @@ export class RidersService {
     }
 
     // Check if license number is unique
-    const licenseExists = await this.prisma.riderApplication.findFirst({
-      where: { licenseNumber: createRiderApplicationDto.licenseNumber },
-    });
+    const licenseNumber = createRiderApplicationDto.licenseNumber.trim();
+    if (
+      createRiderApplicationDto.vehicleType !== VehicleType.BICYCLE &&
+      !licenseNumber
+    ) {
+      throw new BadRequestException(
+        'A driver license number is required for motorized vehicles',
+      );
+    }
+
+    const licenseExists = licenseNumber
+      ? await this.prisma.riderApplication.findFirst({
+          where: { licenseNumber },
+        })
+      : null;
 
     if (licenseExists) {
       throw new ConflictException('License number already in use');
@@ -47,7 +80,28 @@ export class RidersService {
     // Create rider application
     return this.prisma.riderApplication.create({
       data: {
-        ...createRiderApplicationDto,
+        vehicleType: createRiderApplicationDto.vehicleType,
+        vehiclePlate: createRiderApplicationDto.vehiclePlate,
+        licenseNumber,
+        identityDocument: createRiderApplicationDto.identityDocument,
+        dateOfBirth: this.validateApplicantDetails(
+          createRiderApplicationDto.dateOfBirth,
+        ),
+        residentialAddress: createRiderApplicationDto.residentialAddress.trim(),
+        contactPhone: createRiderApplicationDto.contactPhone.trim(),
+        emergencyContactName:
+          createRiderApplicationDto.emergencyContactName.trim(),
+        emergencyContactRelationship:
+          createRiderApplicationDto.emergencyContactRelationship.trim(),
+        emergencyContactPhone:
+          createRiderApplicationDto.emergencyContactPhone.trim(),
+        ...(createRiderApplicationDto.documents
+          ? {
+              documents: createRiderApplicationDto.documents.map(
+                ({ type, url }) => ({ type, url }),
+              ),
+            }
+          : {}),
         userId,
         status: 'PENDING',
       },
@@ -130,10 +184,18 @@ export class RidersService {
       );
     }
 
-    const licenseInUse = await this.prisma.riderApplication.findFirst({
-      where: { licenseNumber: dto.licenseNumber, id: { not: application.id } },
-      select: { id: true },
-    });
+    const licenseNumber = dto.licenseNumber.trim();
+    if (dto.vehicleType !== VehicleType.BICYCLE && !licenseNumber) {
+      throw new BadRequestException(
+        'A driver license number is required for motorized vehicles',
+      );
+    }
+    const licenseInUse = licenseNumber
+      ? await this.prisma.riderApplication.findFirst({
+          where: { licenseNumber, id: { not: application.id } },
+          select: { id: true },
+        })
+      : null;
     if (licenseInUse) {
       throw new ConflictException('License number already in use');
     }
@@ -147,8 +209,20 @@ export class RidersService {
         data: {
           vehicleType: dto.vehicleType,
           vehiclePlate: dto.vehiclePlate,
-          licenseNumber: dto.licenseNumber,
+          licenseNumber,
           identityDocument: dto.identityDocument,
+          dateOfBirth: this.validateApplicantDetails(dto.dateOfBirth),
+          residentialAddress: dto.residentialAddress.trim(),
+          contactPhone: dto.contactPhone.trim(),
+          emergencyContactName: dto.emergencyContactName.trim(),
+          emergencyContactRelationship:
+            dto.emergencyContactRelationship.trim(),
+          emergencyContactPhone: dto.emergencyContactPhone.trim(),
+          ...(dto.documents
+            ? {
+                documents: dto.documents.map(({ type, url }) => ({ type, url })),
+              }
+            : {}),
           status: ApplicationStatus.PENDING,
           notes: null,
         },
@@ -245,7 +319,7 @@ export class RidersService {
 
   async updateApplication(
     id: string,
-    updateRiderApplicationDto: Prisma.RiderApplicationUpdateInput,
+    updateRiderApplicationDto: UpdateRiderApplicationDto,
   ) {
     // Check if application exists
     const application = await this.prisma.riderApplication.findUnique({
@@ -257,9 +331,24 @@ export class RidersService {
     }
 
     // Update application
+    const {
+      documents,
+      dateOfBirth,
+      ...applicationData
+    } = updateRiderApplicationDto;
     return this.prisma.riderApplication.update({
       where: { id },
-      data: updateRiderApplicationDto,
+      data: {
+        ...applicationData,
+        ...(dateOfBirth
+          ? { dateOfBirth: this.validateApplicantDetails(dateOfBirth) }
+          : {}),
+        ...(documents
+          ? {
+              documents: documents.map(({ type, url }) => ({ type, url })) as Prisma.InputJsonArray,
+            }
+          : {}),
+      },
     });
   }
 
@@ -271,6 +360,88 @@ export class RidersService {
 
       if (!application) {
         throw new NotFoundException(`Rider application with ID ${id} not found`);
+      }
+
+      const documents = Array.isArray(application.documents)
+        ? application.documents
+        : [];
+      const documentTypes = new Set(
+        documents.flatMap((document) =>
+          document &&
+          typeof document === 'object' &&
+          !Array.isArray(document) &&
+          'type' in document &&
+          typeof document.type === 'string'
+            ? [document.type]
+            : [],
+        ),
+      );
+      const requiredDocumentTypes = [
+        'GOVERNMENT_ID',
+        'PROOF_OF_ADDRESS',
+        ...(application.vehicleType === 'BICYCLE'
+          ? []
+          : [
+              'DRIVER_LICENSE',
+              'VEHICLE_REGISTRATION',
+              'VEHICLE_INSURANCE',
+            ]),
+      ];
+      const missingDocumentTypes = requiredDocumentTypes.filter(
+        (type) => !documentTypes.has(type),
+      );
+      const governmentId = documents.find(
+        (document) =>
+          document &&
+          typeof document === 'object' &&
+          !Array.isArray(document) &&
+          'type' in document &&
+          document.type === 'GOVERNMENT_ID' &&
+          'url' in document &&
+          document.url === application.identityDocument,
+      );
+      if (!governmentId || missingDocumentTypes.length > 0) {
+        throw new BadRequestException(
+          `Cannot approve rider application. Missing verification documents: ${
+            [
+              ...missingDocumentTypes.map((type) =>
+                type
+                  .toLowerCase()
+                  .replace(/_/g, ' ')
+                  .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()),
+              ),
+            ].join(', ')
+          }`,
+        );
+      }
+
+      if (
+        application.vehicleType !== 'BICYCLE' &&
+        !application.vehiclePlate?.trim()
+      ) {
+        throw new BadRequestException(
+          'Cannot approve a motorized rider application without a vehicle plate',
+        );
+      }
+      if (
+        application.vehicleType !== VehicleType.BICYCLE &&
+        !application.licenseNumber.trim()
+      ) {
+        throw new BadRequestException(
+          'Cannot approve a motorized rider application without a driver license number',
+        );
+      }
+      if (
+        !application.dateOfBirth ||
+        !application.residentialAddress?.trim() ||
+        !application.contactPhone?.trim() ||
+        !application.emergencyContactName?.trim() ||
+        !application.emergencyContactRelationship?.trim() ||
+        !application.emergencyContactPhone?.trim()
+      ) {
+        throw new BadRequestException(
+          'Cannot approve a rider application without complete identity and emergency contact details',
+        );
       }
 
       const reviewResult = await transaction.riderApplication.updateMany({

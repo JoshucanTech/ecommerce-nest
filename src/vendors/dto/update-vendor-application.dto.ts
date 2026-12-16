@@ -5,8 +5,11 @@ import {
   IsArray,
   IsOptional,
   IsEnum,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApplicationStatus, VendorAddress } from '@prisma/client';
+import { VendorApplicationDocumentDto } from './create-vendor-application.dto';
 
 export class UpdateVendorApplicationDto {
   @ApiPropertyOptional({
@@ -58,14 +61,14 @@ export class UpdateVendorApplicationDto {
   description?: string;
 
   @ApiPropertyOptional({
-    description: 'Document URLs',
-    type: [String],
-    example: ['https://example.com/doc1.pdf', 'https://example.com/doc2.pdf'],
+    description: 'Private KYC documents uploaded for this application',
+    type: [VendorApplicationDocumentDto],
   })
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  documents?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => VendorApplicationDocumentDto)
+  documents?: VendorApplicationDocumentDto[];
 
   @ApiPropertyOptional({
     description: 'Application status',

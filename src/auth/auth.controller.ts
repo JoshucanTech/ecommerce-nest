@@ -258,6 +258,19 @@ export class AuthController {
     return this.authService.refreshToken(userTokenDto);
   }
 
+  @Post('refresh-role')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Refresh access token claims after an account role change',
+  })
+  refreshRoleAccessToken(
+    @Body() userTokenDto: UserTokenDto,
+    @CurrentUser() user,
+  ) {
+    return this.authService.refreshRoleAccessToken(user.id, userTokenDto);
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()

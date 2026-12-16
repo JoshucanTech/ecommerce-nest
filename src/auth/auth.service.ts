@@ -239,6 +239,62 @@ export class AuthService {
     }
   }
 
+  async refreshRoleAccessToken(userId: string, userTokenDto: UserTokenDto) {
+    const { refreshToken } = userTokenDto;
+    let payload: { sub?: string };
+
+    try {
+      payload = this.jwtService.verify(refreshToken, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('The refresh token is invalid or expired');
+    }
+
+    if (payload.sub !== userId) {
+      throw new UnauthorizedException('Refresh token does not match this account');
+    }
+
+    const storedToken = await this.prisma.userTokens.findUnique({
+      where: { refreshToken },
+      include: { user: { include: { positions: true } } },
+    });
+
+    if (
+      !storedToken ||
+      storedToken.userId !== userId ||
+      new Date() > storedToken.refreshExpiresAt
+    ) {
+      throw new UnauthorizedException('The refresh token is invalid or expired');
+    }
+
+    const positions = storedToken.user.positions.map((position) => position.name);
+    const accessToken = await this.jwtService.signAsync(
+      {
+        sub: storedToken.user.id,
+        email: storedToken.user.email,
+        role: storedToken.user.role,
+        positions,
+      },
+      {
+        secret: this.configService.get('JWT_ACCESS_SECRET'),
+        expiresIn: this.configService.get('JWT_ACCESS_EXPIRATION'),
+      },
+    );
+    const accessExpiresIn =
+      this.configService.get<string>('JWT_ACCESS_EXPIRATION') || '15m';
+    const accessExpiresAt = new Date(
+      Date.now() + this.parseExpirationTime(accessExpiresIn) * 1000,
+    );
+
+    await this.prisma.userTokens.update({
+      where: { id: storedToken.id },
+      data: { accessToken, accessExpiresAt },
+    });
+
+    return { accessToken };
+  }
+
   async getProfile(userId: string) {
     return this.usersService.findOne(userId);
   }

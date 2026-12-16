@@ -188,6 +188,22 @@ describe('VendorsService application workflow', () => {
     );
   });
 
+  it('prevents vendor approval until required KYC documents are present', async () => {
+    prisma.vendorApplication.findUnique.mockResolvedValue({
+      id: 'application-1',
+      status: 'PENDING',
+      businessType: 'llc',
+      documents: [],
+    });
+
+    await expect(
+      service.approveApplication('application-1', 'admin-id'),
+    ).rejects.toThrow(
+      'Cannot approve this application until required verification documents are provided',
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects duplicate applications for the authenticated account', async () => {
     transaction.vendorApplication.findUnique.mockResolvedValue({ id: 'existing' });
 

@@ -16,6 +16,29 @@ import {
   Matches,
 } from 'class-validator';
 
+export class VendorApplicationDocumentDto {
+  @ApiProperty({
+    enum: [
+      'GOVERNMENT_ID',
+      'BUSINESS_REGISTRATION',
+      'PROOF_OF_ADDRESS',
+      'TAX_DOCUMENT',
+    ],
+  })
+  @IsIn([
+    'GOVERNMENT_ID',
+    'BUSINESS_REGISTRATION',
+    'PROOF_OF_ADDRESS',
+    'TAX_DOCUMENT',
+  ])
+  type: string;
+
+  @ApiProperty({ description: 'Private authenticated document URL' })
+  @IsString()
+  @IsUrl({ require_protocol: true, require_tld: false })
+  url: string;
+}
+
 export class VendorApplicationAddressDto {
   @ApiProperty({ example: '123 Market Street' })
   @IsString()
@@ -122,12 +145,13 @@ export class CreateVendorApplicationDto {
   requestedCategoryIds?: string[];
 
   @ApiPropertyOptional({
-    description: 'Document URLs retained for existing clients',
-    type: [String],
+    description: 'Private KYC documents uploaded for this application',
+    type: [VendorApplicationDocumentDto],
   })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUrl({ require_protocol: true }, { each: true })
-  documents?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => VendorApplicationDocumentDto)
+  documents?: VendorApplicationDocumentDto[];
 }
