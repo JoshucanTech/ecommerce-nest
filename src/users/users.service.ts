@@ -14,25 +14,33 @@ import { CreateShippingAddressDto } from './dto/create-shipping-address.dto';
 import { UpdateShippingAddressDto } from './dto/update-shipping-address.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AddressType } from './enums/address-type.enum';
-import { Prisma, UserRole, UserStatus, PermissionResource, PermissionAction } from '@prisma/client';
+import {
+  Prisma,
+  UserRole,
+  UserStatus,
+  PermissionResource,
+  PermissionAction,
+} from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { RbacService } from '../common/rbac';
-
 
 @Injectable()
 export class UsersService {
   constructor(
     private prisma: PrismaService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
-  async findAll(userId: string, params: {
-    page: number;
-    limit: number;
-    search?: string;
-    role?: string;
-    status?: string;
-  }) {
+  async findAll(
+    userId: string,
+    params: {
+      page: number;
+      limit: number;
+      search?: string;
+      role?: string;
+      status?: string;
+    },
+  ) {
     const { page, limit, search, role, status } = params;
     const skip = (page - 1) * limit;
 
@@ -61,11 +69,10 @@ export class UsersService {
     // Apply RBAC filtering for SUB_ADMIN
     if (actor.role === UserRole.SUB_ADMIN) {
       // Check permissions using RbacService
-      this.rbacService.checkPermission(
-        actor,
-        PermissionResource.USERS,
-        [PermissionAction.VIEW, PermissionAction.MANAGE]
-      );
+      this.rbacService.checkPermission(actor, PermissionResource.USERS, [
+        PermissionAction.VIEW,
+        PermissionAction.MANAGE,
+      ]);
 
       // Build scope filter using RbacService
       const scopeFilter = this.rbacService.buildScopeFilter(
@@ -82,16 +89,15 @@ export class UsersService {
             region: 'assignedRegion',
             country: 'assignedCountry',
             department: 'department',
-            team: 'team'
-          }
-        }
+            team: 'team',
+          },
+        },
       );
 
       if (scopeFilter) {
         where = { ...where, ...scopeFilter };
       }
-    }
-    else if (actor.role !== UserRole.ADMIN) {
+    } else if (actor.role !== UserRole.ADMIN) {
       throw new ForbiddenException('Insufficient permissions');
     }
 
@@ -103,16 +109,13 @@ export class UsersService {
           { firstName: { contains: search, mode: 'insensitive' as const } },
           { lastName: { contains: search, mode: 'insensitive' as const } },
           { phone: { contains: search, mode: 'insensitive' as const } },
-        ]
+        ],
       };
 
       if (where.AND) {
         where.AND.push(searchConditions);
       } else if (where.OR) {
-        where.AND = [
-          { OR: where.OR },
-          searchConditions
-        ];
+        where.AND = [{ OR: where.OR }, searchConditions];
         delete where.OR;
       } else {
         where.OR = searchConditions.OR;
@@ -186,11 +189,14 @@ export class UsersService {
     };
   }
 
-  async findDashboardCustomers(userId: string, params: {
-    page: number;
-    limit: number;
-    search?: string;
-  }) {
+  async findDashboardCustomers(
+    userId: string,
+    params: {
+      page: number;
+      limit: number;
+      search?: string;
+    },
+  ) {
     const actor = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -214,17 +220,22 @@ export class UsersService {
     if (actor.role === UserRole.VENDOR) {
       orderWhere.vendorId = actor.vendor?.id;
     } else if (actor.role === UserRole.SUB_ADMIN) {
-      const permissions = actor.positions.flatMap(p => p.positionPermissions.map(pp => pp.permission));
-      const customerPermissions = permissions.filter(p =>
-        (p.resource === PermissionResource.USERS || p.resource === PermissionResource.ORDERS) &&
-        (p.action === PermissionAction.VIEW || p.action === PermissionAction.MANAGE)
+      const permissions = actor.positions.flatMap((p) =>
+        p.positionPermissions.map((pp) => pp.permission),
+      );
+      const customerPermissions = permissions.filter(
+        (p) =>
+          (p.resource === PermissionResource.USERS ||
+            p.resource === PermissionResource.ORDERS) &&
+          (p.action === PermissionAction.VIEW ||
+            p.action === PermissionAction.MANAGE),
       );
 
       if (customerPermissions.length === 0) {
         throw new ForbiddenException('No permission to access customers');
       }
 
-      const hasGlobal = customerPermissions.some(p => !p.scope);
+      const hasGlobal = customerPermissions.some((p) => !p.scope);
       if (!hasGlobal) {
         const states = [];
         const cities = [];
@@ -243,9 +254,9 @@ export class UsersService {
             shippingAddress: {
               OR: [
                 { state: { in: states, mode: 'insensitive' } },
-                { city: { in: cities, mode: 'insensitive' } }
-              ]
-            }
+                { city: { in: cities, mode: 'insensitive' } },
+              ],
+            },
           });
         }
         if (vendorIds.length > 0) {
@@ -255,7 +266,10 @@ export class UsersService {
         if (conditions.length > 0) {
           orderWhere.OR = conditions;
         } else {
-          return { data: [], meta: { total: 0, page: 1, limit: params.limit, totalPages: 0 } };
+          return {
+            data: [],
+            meta: { total: 0, page: 1, limit: params.limit, totalPages: 0 },
+          };
         }
       }
     } else if (actor.role !== UserRole.ADMIN) {
@@ -297,7 +311,7 @@ export class UsersService {
     });
     const totalCount = totalCustomersResult.length;
 
-    const userIds = aggregatedStats.map(s => s.userId);
+    const userIds = aggregatedStats.map((s) => s.userId);
     const users = await this.prisma.user.findMany({
       where: { id: { in: userIds } },
       select: {
@@ -306,11 +320,11 @@ export class UsersService {
         lastName: true,
         email: true,
         avatar: true,
-      }
+      },
     });
 
-    const data = aggregatedStats.map(stat => {
-      const user = users.find(u => u.id === stat.userId);
+    const data = aggregatedStats.map((stat) => {
+      const user = users.find((u) => u.id === stat.userId);
       return {
         id: stat.userId,
         name: user ? `${user.firstName} ${user.lastName}` : 'Unknown',
@@ -329,7 +343,7 @@ export class UsersService {
         page: params.page,
         limit: params.limit,
         totalPages: Math.ceil(totalCount / params.limit),
-      }
+      },
     };
   }
 
@@ -342,7 +356,7 @@ export class UsersService {
         vendor: {
           include: {
             businessAddress: true,
-          }
+          },
         },
         rider: true,
         settings: true,
@@ -423,7 +437,14 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, updateProfileDto: UpdateProfileDto) {
-    const { firstName, lastName, phone, email, profile: nestedProfile, ...directProfileData } = updateProfileDto;
+    const {
+      firstName,
+      lastName,
+      phone,
+      email,
+      profile: nestedProfile,
+      ...directProfileData
+    } = updateProfileDto;
 
     // Merge direct profile data with nested profile data if it exists
     const profileData = {
@@ -434,14 +455,19 @@ export class UsersService {
     };
 
     // Update User basic info if any user field is provided
-    if (firstName !== undefined || lastName !== undefined || phone !== undefined || email !== undefined) {
+    if (
+      firstName !== undefined ||
+      lastName !== undefined ||
+      phone !== undefined ||
+      email !== undefined
+    ) {
       if (email !== undefined) {
         // Check if another user already has this email
         const existingUserWithEmail = await this.prisma.user.findFirst({
           where: {
             email: { equals: email, mode: 'insensitive' },
-            NOT: { id: userId }
-          }
+            NOT: { id: userId },
+          },
         });
 
         if (existingUserWithEmail) {
@@ -459,8 +485,6 @@ export class UsersService {
         },
       });
     }
-
-
 
     // Check if profile exists
     const profile = await this.prisma.profile.findUnique({
@@ -483,8 +507,6 @@ export class UsersService {
       });
     }
   }
-
-
 
   async getSettings(userId: string) {
     let settings = await this.prisma.userSettings.findUnique({
@@ -657,17 +679,17 @@ export class UsersService {
         // If sharedWithId is provided, create a shared address relationship
         sharedWith: createShippingAddressDto.sharedWithId
           ? {
-            create: [
-              {
-                sharedBy: { connect: { id: userId } },
-                sharedWith: {
-                  connect: { id: createShippingAddressDto.sharedWithId },
+              create: [
+                {
+                  sharedBy: { connect: { id: userId } },
+                  sharedWith: {
+                    connect: { id: createShippingAddressDto.sharedWithId },
+                  },
+                  canEdit: createShippingAddressDto.canEdit || false,
+                  expiresAt: createShippingAddressDto.expiresAt,
                 },
-                canEdit: createShippingAddressDto.canEdit || false,
-                expiresAt: createShippingAddressDto.expiresAt,
-              },
-            ],
-          }
+              ],
+            }
           : undefined,
       },
     });
@@ -765,7 +787,10 @@ export class UsersService {
       );
     }
 
-    const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
 
     if (!isPasswordValid) {
       throw new BadRequestException('Incorrect current password');
@@ -783,7 +808,6 @@ export class UsersService {
 
     return { message: 'Password changed successfully' };
   }
-
 
   async updateShippingAddress(
     userId: string,

@@ -27,5 +27,4 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
   providers: [PromotionsService, PrismaService, CouponsService, CouponsGateway],
   exports: [CouponsService, CouponsGateway],
 })
-export class PromotionsModule { }
-
+export class PromotionsModule {}

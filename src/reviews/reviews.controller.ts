@@ -59,7 +59,9 @@ export class ReviewsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'List customer-consented testimonials awaiting moderation' })
+  @ApiOperation({
+    summary: 'List customer-consented testimonials awaiting moderation',
+  })
   findPendingTestimonials() {
     return this.reviewsService.findPendingTestimonials();
   }

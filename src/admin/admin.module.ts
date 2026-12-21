@@ -4,7 +4,7 @@ import { PositionsModule } from './positions/positions.module';
 import { SubAdminsModule } from './sub-admins/sub-admins.module';
 
 @Module({
-    imports: [PermissionsModule, PositionsModule, SubAdminsModule],
-    exports: [PermissionsModule, PositionsModule, SubAdminsModule],
+  imports: [PermissionsModule, PositionsModule, SubAdminsModule],
+  exports: [PermissionsModule, PositionsModule, SubAdminsModule],
 })
-export class AdminModule { }
+export class AdminModule {}

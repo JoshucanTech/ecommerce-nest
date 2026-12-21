@@ -10,11 +10,15 @@ export class FlutterwaveService {
   private secretKey: string;
 
   constructor(private configService: ConfigService) {
-    this.publicKey = this.configService.get<string>('FLUTTERWAVE_PUBLIC_KEY') || '';
-    this.secretKey = this.configService.get<string>('FLUTTERWAVE_SECRET_KEY') || '';
+    this.publicKey =
+      this.configService.get<string>('FLUTTERWAVE_PUBLIC_KEY') || '';
+    this.secretKey =
+      this.configService.get<string>('FLUTTERWAVE_SECRET_KEY') || '';
 
     if (!this.publicKey || !this.secretKey) {
-      this.logger.warn('Flutterwave API keys are not fully configured in environment.');
+      this.logger.warn(
+        'Flutterwave API keys are not fully configured in environment.',
+      );
     } else {
       this.initializeFlutterwave();
     }
@@ -49,7 +53,9 @@ export class FlutterwaveService {
           return response;
         }
       } catch (sdkError) {
-        this.logger.warn(`SDK verification by ID failed, trying REST API fallback: ${sdkError.message || sdkError}`);
+        this.logger.warn(
+          `SDK verification by ID failed, trying REST API fallback: ${sdkError.message || sdkError}`,
+        );
       }
     }
 
@@ -66,8 +72,12 @@ export class FlutterwaveService {
       );
       return data;
     } catch (apiError) {
-      this.logger.error(`Direct API verification by ID failed: ${apiError.message || apiError}`);
-      throw new Error(`Failed to verify payment with transaction ID ${transactionId}: ${apiError.response?.data?.message || apiError.message}`);
+      this.logger.error(
+        `Direct API verification by ID failed: ${apiError.message || apiError}`,
+      );
+      throw new Error(
+        `Failed to verify payment with transaction ID ${transactionId}: ${apiError.response?.data?.message || apiError.message}`,
+      );
     }
   }
 
@@ -89,7 +99,9 @@ export class FlutterwaveService {
           return response;
         }
       } catch (sdkError) {
-        this.logger.warn(`SDK verification by tx_ref failed, trying REST API fallback: ${sdkError.message || sdkError}`);
+        this.logger.warn(
+          `SDK verification by tx_ref failed, trying REST API fallback: ${sdkError.message || sdkError}`,
+        );
       }
     }
 
@@ -106,8 +118,12 @@ export class FlutterwaveService {
       );
       return data;
     } catch (apiError) {
-      this.logger.error(`Direct API verification by tx_ref failed: ${apiError.message || apiError}`);
-      throw new Error(`Failed to verify payment with tx_ref ${txRef}: ${apiError.response?.data?.message || apiError.message}`);
+      this.logger.error(
+        `Direct API verification by tx_ref failed: ${apiError.message || apiError}`,
+      );
+      throw new Error(
+        `Failed to verify payment with tx_ref ${txRef}: ${apiError.response?.data?.message || apiError.message}`,
+      );
     }
   }
 

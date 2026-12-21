@@ -50,7 +50,9 @@ export class UpdateRiderApplicationDto {
   @IsString()
   identityDocument?: string;
 
-  @ApiPropertyOptional({ description: 'Applicant date of birth (must be at least 18)' })
+  @ApiPropertyOptional({
+    description: 'Applicant date of birth (must be at least 18)',
+  })
   @IsOptional()
   @IsDateString()
   dateOfBirth?: string;

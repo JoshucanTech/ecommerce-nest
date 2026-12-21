@@ -23,7 +23,11 @@ export class ShippingCostService {
       where: { shippingId: shippingOptionId, vendorId: vendorId },
     });
 
-    if (vendorShippingMethod && vendorShippingMethod.priceOverride !== null && vendorShippingMethod.priceOverride !== undefined) {
+    if (
+      vendorShippingMethod &&
+      vendorShippingMethod.priceOverride !== null &&
+      vendorShippingMethod.priceOverride !== undefined
+    ) {
       return vendorShippingMethod.priceOverride;
     }
 

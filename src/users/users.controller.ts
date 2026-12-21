@@ -35,12 +35,11 @@ import { UpdateShippingAddressDto } from './dto/update-shipping-address.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AddressType } from './enums/address-type.enum';
 
-
 @ApiTags('users')
 @Controller('users')
 // @ApiBearerAuth()
 export class UsersController {
-  constructor(private readonly usersService: UsersService) { }
+  constructor(private readonly usersService: UsersService) {}
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -169,7 +168,7 @@ export class UsersController {
   @Roles(UserRole.ADMIN, UserRole.VENDOR, UserRole.SUB_ADMIN)
   @ApiOperation({
     summary: 'Get customers for dashboard (Admin, Vendor, Sub-Admin)',
-    description: 'Retrieve customers matching the user\'s role and scope.',
+    description: "Retrieve customers matching the user's role and scope.",
   })
   findDashboardCustomers(
     @CurrentUser() user: any,
@@ -229,7 +228,11 @@ export class UsersController {
   @ApiOperation({ summary: 'Change user password' })
   @ApiBody({ type: ChangePasswordDto })
   @ApiResponse({ status: 200, description: 'Password changed successfully' })
-  @ApiResponse({ status: 400, description: 'Bad Request - Incorrect current password or invalid new password' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Bad Request - Incorrect current password or invalid new password',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async changePassword(
     @CurrentUser() user,
@@ -237,7 +240,6 @@ export class UsersController {
   ) {
     return this.usersService.changePassword(user.id, changePasswordDto);
   }
-
 
   @Get('settings')
   @UseGuards(JwtAuthGuard)
@@ -325,7 +327,11 @@ export class UsersController {
     required: true,
     example: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
   })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to fetch addresses for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to fetch addresses for (Admin only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Returns user addresses',
@@ -353,7 +359,11 @@ export class UsersController {
     required: true,
     example: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
   })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to create address for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to create address for (Admin only)',
+  })
   // ... (ApiBody and ApiResponse omitted)
   @ApiResponse({ status: 201, description: 'Address created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - Invalid input data' })
@@ -389,7 +399,11 @@ export class UsersController {
     description: 'Unique identifier of the address',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the address owner (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the address owner (Admin only)',
+  })
   // ... (ApiBody and ApiResponse omitted)
   @ApiResponse({ status: 200, description: 'Address updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - Invalid input data' })
@@ -427,7 +441,11 @@ export class UsersController {
     description: 'Unique identifier of the address',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the address owner (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the address owner (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Address deleted successfully' })
   @ApiResponse({
     status: 401,
@@ -450,7 +468,11 @@ export class UsersController {
     summary: 'Create a new shipping address',
   })
   @ApiBody({ type: CreateShippingAddressDto })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to create shipping address for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to create shipping address for (Admin only)',
+  })
   @ApiResponse({ status: 201, description: 'Shipping address created' })
   @ApiResponse({ status: 409, description: 'Address already exists' })
   createShippingAddress(
@@ -473,7 +495,11 @@ export class UsersController {
   })
   @ApiQuery({ name: 'type', enum: AddressType, required: false })
   @ApiQuery({ name: 'shared', type: Boolean, required: false })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to fetch shipping addresses for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to fetch shipping addresses for (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'List of shipping addresses' })
   getShippingAddresses(
     @CurrentUser() user: any,
@@ -559,7 +585,11 @@ export class UsersController {
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Get a specific shipping address' })
   @ApiParam({ name: 'id', description: 'Address ID' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the address owner (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the address owner (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Shipping address details' })
   @ApiResponse({ status: 404, description: 'Shipping address not found' })
   getShippingAddress(
@@ -579,7 +609,11 @@ export class UsersController {
   })
   @ApiParam({ name: 'id', description: 'Address ID' })
   @ApiBody({ type: UpdateShippingAddressDto })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the address owner (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the address owner (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Shipping address updated' })
   @ApiResponse({ status: 404, description: 'Shipping address not found' })
   @ApiResponse({ status: 409, description: 'Address conflict' })
@@ -602,7 +636,11 @@ export class UsersController {
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Delete a shipping address' })
   @ApiParam({ name: 'id', description: 'Address ID' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the address owner (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the address owner (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Shipping address deleted' })
   @ApiResponse({ status: 404, description: 'Shipping address not found' })
   deleteShippingAddress(
@@ -723,5 +761,4 @@ export class UsersController {
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);
   }
-
 }

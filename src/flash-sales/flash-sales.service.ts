@@ -223,29 +223,29 @@ export class FlashSalesService {
       };
       const [discountedProducts, discountedTotal] = await Promise.all([
         this.prisma.product.findMany({
-        where: {
-          ...discountedWhere,
-        },
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          name: true,
-          shortDescription: true,
-          price: true,
-          discountPrice: true,
-          images: true,
-          soldCount: true,
-          quantity: true,
-          vendor: {
-            select: {
-              businessName: true,
-              slug: true,
-              isVerified: true,
+          where: {
+            ...discountedWhere,
+          },
+          skip,
+          take: limit,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            name: true,
+            shortDescription: true,
+            price: true,
+            discountPrice: true,
+            images: true,
+            soldCount: true,
+            quantity: true,
+            vendor: {
+              select: {
+                businessName: true,
+                slug: true,
+                isVerified: true,
+              },
             },
           },
-        },
         }),
         this.prisma.product.count({ where: discountedWhere }),
       ]);
@@ -261,9 +261,7 @@ export class FlashSalesService {
             id: `virtual-item-${product.id}`,
             productId: product.id,
             discountPercentage: Math.round(
-              ((product.price - (product.discountPrice as number)) /
-                product.price) *
-                100,
+              ((product.price - product.discountPrice) / product.price) * 100,
             ),
             product: {
               id: product.id,

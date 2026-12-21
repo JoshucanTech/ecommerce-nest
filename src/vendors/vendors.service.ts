@@ -23,7 +23,7 @@ export class VendorsService {
     private ordersService: OrdersService,
     private productsService: ProductsService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
   async apply(
     createVendorApplicationDto: CreateVendorApplicationDto,
@@ -39,23 +39,27 @@ export class VendorsService {
 
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        const [existingApplication, existingVendor, applicationEmail, vendorEmail] =
-          await Promise.all([
-            transaction.vendorApplication.findUnique({ where: { userId } }),
-            transaction.vendor.findUnique({ where: { userId } }),
-            transaction.vendorApplication.findFirst({
-              where: {
-                businessEmail: { equals: businessEmail, mode: 'insensitive' },
-              },
-              select: { id: true },
-            }),
-            transaction.vendor.findFirst({
-              where: {
-                businessEmail: { equals: businessEmail, mode: 'insensitive' },
-              },
-              select: { id: true },
-            }),
-          ]);
+        const [
+          existingApplication,
+          existingVendor,
+          applicationEmail,
+          vendorEmail,
+        ] = await Promise.all([
+          transaction.vendorApplication.findUnique({ where: { userId } }),
+          transaction.vendor.findUnique({ where: { userId } }),
+          transaction.vendorApplication.findFirst({
+            where: {
+              businessEmail: { equals: businessEmail, mode: 'insensitive' },
+            },
+            select: { id: true },
+          }),
+          transaction.vendor.findFirst({
+            where: {
+              businessEmail: { equals: businessEmail, mode: 'insensitive' },
+            },
+            select: { id: true },
+          }),
+        ]);
 
         if (existingApplication) {
           throw new ConflictException('User already has a vendor application');
@@ -146,7 +150,7 @@ export class VendorsService {
       page: number;
       limit: number;
       status?: string;
-    }
+    },
   ) {
     const page = Math.max(1, Math.floor(params.page));
     const limit = Math.min(50, Math.max(1, Math.floor(params.limit)));
@@ -174,18 +178,19 @@ export class VendorsService {
     let where: Prisma.VendorApplicationWhereInput = {};
 
     if (status) {
-      if (!Object.values(ApplicationStatus).includes(status as ApplicationStatus)) {
+      if (
+        !Object.values(ApplicationStatus).includes(status as ApplicationStatus)
+      ) {
         throw new BadRequestException('Invalid vendor application status');
       }
       where.status = status as ApplicationStatus;
     }
 
     if (user.role === 'SUB_ADMIN') {
-      this.rbacService.checkPermission(
-        user,
-        'VENDORS' as any,
-        ['VIEW' as any, 'MANAGE' as any]
-      );
+      this.rbacService.checkPermission(user, 'VENDORS' as any, [
+        'VIEW' as any,
+        'MANAGE' as any,
+      ]);
 
       const scopeFilter = this.rbacService.buildScopeFilter(
         user,
@@ -194,7 +199,7 @@ export class VendorsService {
         {
           addressField: 'businessAddress',
           includeLocation: true,
-        }
+        },
       );
 
       if (scopeFilter) {
@@ -245,10 +250,7 @@ export class VendorsService {
     });
   }
 
-  async updateMyApplication(
-    userId: string,
-    dto: CreateVendorApplicationDto,
-  ) {
+  async updateMyApplication(userId: string, dto: CreateVendorApplicationDto) {
     const application = await this.prisma.vendorApplication.findUnique({
       where: { userId },
     });
@@ -270,9 +272,7 @@ export class VendorsService {
       throw new ConflictException('Business email already in use');
     }
 
-    const requestedCategoryIds = [
-      ...new Set(dto.requestedCategoryIds ?? []),
-    ];
+    const requestedCategoryIds = [...new Set(dto.requestedCategoryIds ?? [])];
     if (requestedCategoryIds.length) {
       const validCategoryCount = await this.prisma.category.count({
         where: { id: { in: requestedCategoryIds }, isActive: true },
@@ -535,7 +535,9 @@ export class VendorsService {
       });
 
       if (reviewResult.count !== 1) {
-        throw new BadRequestException('Application is no longer pending review');
+        throw new BadRequestException(
+          'Application is no longer pending review',
+        );
       }
 
       await transaction.user.update({
@@ -839,7 +841,6 @@ export class VendorsService {
             products: true,
           },
         },
-
       },
     });
 
@@ -905,19 +906,21 @@ export class VendorsService {
       data: {
         ...updateData,
         slug,
-        ...(businessAddress && vendorAddress && {
-          businessAddress: {
-            update: {
-              where: { id: vendorAddress.id },
-              data: businessAddress,
+        ...(businessAddress &&
+          vendorAddress && {
+            businessAddress: {
+              update: {
+                where: { id: vendorAddress.id },
+                data: businessAddress,
+              },
             },
-          },
-        }),
-        ...(businessAddress && !vendorAddress && {
-          businessAddress: {
-            create: businessAddress,
-          },
-        }),
+          }),
+        ...(businessAddress &&
+          !vendorAddress && {
+            businessAddress: {
+              create: businessAddress,
+            },
+          }),
       },
     });
   }
@@ -977,19 +980,21 @@ export class VendorsService {
       data: {
         ...updateData,
         slug,
-        ...(businessAddress && vendorAddress && {
-          businessAddress: {
-            update: {
-              where: { id: vendorAddress.id },
-              data: businessAddress,
+        ...(businessAddress &&
+          vendorAddress && {
+            businessAddress: {
+              update: {
+                where: { id: vendorAddress.id },
+                data: businessAddress,
+              },
             },
-          },
-        }),
-        ...(businessAddress && !vendorAddress && {
-          businessAddress: {
-            create: businessAddress,
-          },
-        }),
+          }),
+        ...(businessAddress &&
+          !vendorAddress && {
+            businessAddress: {
+              create: businessAddress,
+            },
+          }),
       },
     });
   }

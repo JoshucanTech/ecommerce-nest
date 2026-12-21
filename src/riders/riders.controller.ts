@@ -33,7 +33,7 @@ import { Public } from '../auth/decorators/public.decorator';
 @ApiTags('riders')
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) { }
+  constructor(private readonly ridersService: RidersService) {}
 
   @Post('apply')
   @UseGuards(JwtAuthGuard)
@@ -279,7 +279,10 @@ export class RidersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user rider application' })
-  @ApiResponse({ status: 200, description: 'Return current user rider application.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return current user rider application.',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Application not found' })
   getMyApplication(@CurrentUser() user) {
@@ -301,7 +304,10 @@ export class RidersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user rider profile' })
-  @ApiResponse({ status: 200, description: 'Return current user rider profile.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return current user rider profile.',
+  })
   getMyProfile(@CurrentUser() user) {
     return this.ridersService.getRiderByUserId(user.id);
   }
@@ -538,9 +544,16 @@ export class RidersController {
   @Roles('RIDER', 'ADMIN')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update rider profile' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the rider (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the rider (Admin only)',
+  })
   // ... (ApiResponse omitted for brevity in chunk but preserved in file)
-  @ApiResponse({ status: 200, description: 'Rider profile updated successfully' })
+  @ApiResponse({
+    status: 200,
+    description: 'Rider profile updated successfully',
+  })
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
@@ -562,7 +575,11 @@ export class RidersController {
   @Roles('RIDER', 'ADMIN')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update rider location' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the rider (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the rider (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Location updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -589,7 +606,11 @@ export class RidersController {
   @Roles('RIDER', 'ADMIN')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Toggle rider availability' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the rider (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the rider (Admin only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Availability updated successfully',
@@ -606,7 +627,10 @@ export class RidersController {
     @Query('userId') userId?: string,
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
-    return this.ridersService.toggleAvailability(targetUserId, body.isAvailable);
+    return this.ridersService.toggleAvailability(
+      targetUserId,
+      body.isAvailable,
+    );
   }
 
   @Patch(':id')

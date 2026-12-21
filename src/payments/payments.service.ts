@@ -75,11 +75,7 @@ export class PaymentsService {
         const now = new Date();
         const isNotExpired = !coupon.endDate || new Date(coupon.endDate) > now;
 
-        if (
-          coupon.isActive &&
-          coupon.startDate <= now &&
-          isNotExpired
-        ) {
+        if (coupon.isActive && coupon.startDate <= now && isNotExpired) {
           // Check if coupon has reached usage limit
           if (!coupon.usageLimit || coupon.usageCount < coupon.usageLimit) {
             // Determine which vendors can use this coupon
@@ -594,7 +590,8 @@ export class PaymentsService {
     // Prefer verifying by numeric transaction_id (more reliable with Flutterwave)
     if (transaction_id && /^\d+$/.test(transaction_id)) {
       try {
-        verificationResult = await this.flutterwaveService.verifyPayment(transaction_id);
+        verificationResult =
+          await this.flutterwaveService.verifyPayment(transaction_id);
       } catch (err) {
         console.warn(`Verification by transaction_id failed: ${err}`);
       }
@@ -603,7 +600,8 @@ export class PaymentsService {
     // Fall back to verification by tx_ref
     if (!verificationResult && tx_ref) {
       try {
-        verificationResult = await this.flutterwaveService.verifyPaymentByTxRef(tx_ref);
+        verificationResult =
+          await this.flutterwaveService.verifyPaymentByTxRef(tx_ref);
       } catch (err) {
         console.warn(`Verification by tx_ref failed: ${err}`);
       }
@@ -677,10 +675,11 @@ export class PaymentsService {
 
       return {
         success: true,
-        message: 'Payment verified successfully. Your order has been confirmed and cart has been cleared.',
+        message:
+          'Payment verified successfully. Your order has been confirmed and cart has been cleared.',
         ordersUpdated: orders.count,
         verificationResult,
-        orderNumbers: ordersToUpdate.map(o => o.orderNumber),
+        orderNumbers: ordersToUpdate.map((o) => o.orderNumber),
       };
     } else {
       const orders = await this.prisma.order.updateMany({
@@ -707,26 +706,32 @@ export class PaymentsService {
       const userCart = await this.prisma.cart.findUnique({
         where: { userId },
       });
-      
+
       if (userCart) {
         // Delete all cart items
         await this.prisma.cartItem.deleteMany({
           where: { cartId: userCart.id },
         });
-        
+
         // Also delete the cart itself to ensure clean state
-        await this.prisma.cart.delete({
-          where: { id: userCart.id },
-        }).catch(() => {
-          // If cart deletion fails, it's okay - we already cleared items
-        });
-        
-        console.log(`[PaymentsService] Cart cleared for user ${userId} after successful payment`);
+        await this.prisma.cart
+          .delete({
+            where: { id: userCart.id },
+          })
+          .catch(() => {
+            // If cart deletion fails, it's okay - we already cleared items
+          });
+
+        console.log(
+          `[PaymentsService] Cart cleared for user ${userId} after successful payment`,
+        );
         return true;
       }
       return false;
     } catch (cartErr) {
-      console.warn(`[PaymentsService] Could not clear cart after payment: ${cartErr}`);
+      console.warn(
+        `[PaymentsService] Could not clear cart after payment: ${cartErr}`,
+      );
       return false;
     }
   }

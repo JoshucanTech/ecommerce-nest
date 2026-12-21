@@ -11,4 +11,4 @@ import { RbacModule } from '../common/rbac';
   providers: [ReviewsService],
   exports: [ReviewsService],
 })
-export class ReviewsModule { }
+export class ReviewsModule {}

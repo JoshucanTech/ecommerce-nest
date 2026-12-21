@@ -12,4 +12,4 @@ import { RbacModule } from '../common/rbac';
   providers: [UsersService, PrismaService, AddressService],
   exports: [AddressService, UsersService],
 })
-export class UsersModule { }
+export class UsersModule {}

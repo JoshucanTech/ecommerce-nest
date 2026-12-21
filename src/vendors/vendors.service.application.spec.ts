@@ -118,10 +118,9 @@ describe('VendorsService application workflow', () => {
         }),
       }),
     );
-    expect(transaction.vendorApplication.create.mock.calls[0][0].data).not.toHaveProperty(
-      'userId',
-      payload.userId,
-    );
+    expect(
+      transaction.vendorApplication.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('userId', payload.userId);
     expect(transaction.user.update).toHaveBeenCalledWith({
       where: { id: 'authenticated-user-id' },
       data: { vendorApplicationId: 'application-1' },
@@ -205,7 +204,9 @@ describe('VendorsService application workflow', () => {
   });
 
   it('rejects duplicate applications for the authenticated account', async () => {
-    transaction.vendorApplication.findUnique.mockResolvedValue({ id: 'existing' });
+    transaction.vendorApplication.findUnique.mockResolvedValue({
+      id: 'existing',
+    });
 
     await expect(
       service.apply(payload, 'authenticated-user-id'),

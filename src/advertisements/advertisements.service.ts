@@ -19,7 +19,7 @@ export class AdvertisementsService {
     private adPlatformsService: AdPlatformsService,
     private adTargetingService: AdTargetingService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
   async getPublicHeroSlides() {
     const now = new Date();
@@ -61,7 +61,8 @@ export class AdvertisementsService {
         title: advertisement.title,
         description: advertisement.description ?? advertisement.adText,
         imageUrl: advertisement.imageUrl ?? advertisement.mediaUrls[0] ?? null,
-        href: advertisement.targetUrl ?? advertisement.landingPageUrl ?? '/shop',
+        href:
+          advertisement.targetUrl ?? advertisement.landingPageUrl ?? '/shop',
         callToAction: advertisement.callToAction ?? 'Shop now',
       }))
       .filter((advertisement) => advertisement.imageUrl);
@@ -153,7 +154,7 @@ export class AdvertisementsService {
     const skip = (page - 1) * limit;
 
     // Build where conditions
-    let where: any = {};
+    const where: any = {};
 
     if (status) {
       where.status = status;
@@ -183,11 +184,10 @@ export class AdvertisementsService {
       }
 
       // Check permissions
-      this.rbacService.checkPermission(
-        actor,
-        'ADVERTISEMENTS' as any,
-        ['VIEW' as any, 'MANAGE' as any]
-      );
+      this.rbacService.checkPermission(actor, 'ADVERTISEMENTS' as any, [
+        'VIEW' as any,
+        'MANAGE' as any,
+      ]);
 
       // Build scope filter for vendor business addresses
       const scopeFilter = this.rbacService.buildScopeFilter(
@@ -196,13 +196,13 @@ export class AdvertisementsService {
         ['VIEW' as any, 'MANAGE' as any],
         {
           includeLocation: true,
-        }
+        },
       );
 
       if (scopeFilter) {
         // Apply filter through vendor relationship
         where.vendor = {
-          businessAddress: scopeFilter
+          businessAddress: scopeFilter,
         };
       }
     } else if (user.role === UserRole.ADMIN && vendorId) {

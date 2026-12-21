@@ -51,4 +51,4 @@ import { RbacModule } from '../common/rbac';
     AdTargetingService,
   ],
 })
-export class AdvertisementsModule { }
+export class AdvertisementsModule {}

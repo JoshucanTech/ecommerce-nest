@@ -12,4 +12,4 @@ import { RbacModule } from '../common/rbac';
   providers: [FlashSalesService],
   exports: [FlashSalesService],
 })
-export class FlashSalesModule { }
+export class FlashSalesModule {}

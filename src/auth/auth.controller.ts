@@ -37,7 +37,7 @@ import { Public } from './decorators/public.decorator';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) { }
+  constructor(private readonly authService: AuthService) {}
 
   @Post('register')
   @Public()
@@ -123,7 +123,9 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a user from the admin user-management page' })
+  @ApiOperation({
+    summary: 'Create a user from the admin user-management page',
+  })
   @ApiResponse({ status: 201, description: 'User created successfully' })
   registerAsAdmin(@Body() registerDto: RegisterDto) {
     return this.authService.registerAsAdmin(registerDto);

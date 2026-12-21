@@ -4,9 +4,9 @@ import { SubAdminsController } from './sub-admins.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
-    imports: [PrismaModule],
-    controllers: [SubAdminsController],
-    providers: [SubAdminsService],
-    exports: [SubAdminsService],
+  imports: [PrismaModule],
+  controllers: [SubAdminsController],
+  providers: [SubAdminsService],
+  exports: [SubAdminsService],
 })
-export class SubAdminsModule { }
+export class SubAdminsModule {}

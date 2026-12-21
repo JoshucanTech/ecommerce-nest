@@ -3,15 +3,15 @@ import { IsOptional, IsArray, IsString } from 'class-validator';
 import { CreateSubAdminDto } from './create-sub-admin.dto';
 
 export class UpdateSubAdminDto extends PartialType(
-    OmitType(CreateSubAdminDto, ['password', 'email'] as const),
+  OmitType(CreateSubAdminDto, ['password', 'email'] as const),
 ) {
-    @ApiPropertyOptional({
-        description: 'Position IDs to assign',
-        type: [String],
-        example: ['position-id-1'],
-    })
-    @IsOptional()
-    @IsArray()
-    @IsString({ each: true })
-    positionIds?: string[];
+  @ApiPropertyOptional({
+    description: 'Position IDs to assign',
+    type: [String],
+    example: ['position-id-1'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  positionIds?: string[];
 }

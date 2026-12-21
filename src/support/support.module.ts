@@ -5,9 +5,9 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { RbacModule } from '../common/rbac';
 
 @Module({
-    imports: [PrismaModule, RbacModule],
-    controllers: [SupportController],
-    providers: [SupportService],
-    exports: [SupportService],
+  imports: [PrismaModule, RbacModule],
+  controllers: [SupportController],
+  providers: [SupportService],
+  exports: [SupportService],
 })
-export class SupportModule { }
+export class SupportModule {}

@@ -57,7 +57,9 @@ export class ProductRecommendationService {
         images: true,
       },
     });
-    const productsById = new Map(products.map((product) => [product.id, product]));
+    const productsById = new Map(
+      products.map((product) => [product.id, product]),
+    );
 
     return recommendedIds
       .map((id) => productsById.get(id))

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { RbacService } from './rbac.service';
 
 @Module({
-    providers: [RbacService],
-    exports: [RbacService],
+  providers: [RbacService],
+  exports: [RbacService],
 })
-export class RbacModule { }
+export class RbacModule {}

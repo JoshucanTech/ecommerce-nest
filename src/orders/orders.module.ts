@@ -24,4 +24,4 @@ import { RbacModule } from '../common/rbac';
   providers: [OrdersService, PrismaService],
   exports: [OrdersService],
 })
-export class OrdersModule { }
+export class OrdersModule {}

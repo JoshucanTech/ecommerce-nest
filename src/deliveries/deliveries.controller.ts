@@ -32,7 +32,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class DeliveriesController {
-  constructor(private readonly deliveriesService: DeliveriesService) { }
+  constructor(private readonly deliveriesService: DeliveriesService) {}
 
   @Post()
   @UseGuards(RolesGuard)
@@ -153,7 +153,11 @@ export class DeliveriesController {
   @UseGuards(RolesGuard)
   @Roles('RIDER', 'ADMIN', 'SUB_ADMIN')
   @ApiOperation({ summary: 'Get rider deliveries' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID of the rider (Admin/Sub-Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID of the rider (Admin/Sub-Admin only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Returns paginated rider deliveries',
@@ -165,7 +169,10 @@ export class DeliveriesController {
     @Query('status') status?: string,
     @Query('userId') userId?: string,
   ) {
-    const targetUserId = (user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && userId ? userId : user.id;
+    const targetUserId =
+      (user.role === 'ADMIN' || user.role === 'SUB_ADMIN') && userId
+        ? userId
+        : user.id;
     return this.deliveriesService.findRiderDeliveries(targetUserId, {
       page: page || 1,
       limit: limit || 10,
@@ -214,7 +221,9 @@ export class DeliveriesController {
   @Patch(':id/assign')
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'SUB_ADMIN')
-  @ApiOperation({ summary: 'Assign a rider to a delivery (admin/sub-admin only)' })
+  @ApiOperation({
+    summary: 'Assign a rider to a delivery (admin/sub-admin only)',
+  })
   assignRider(@Param('id') id: string, @Body() assignRiderDto: AssignRiderDto) {
     return this.deliveriesService.assignRider(id, assignRiderDto);
   }

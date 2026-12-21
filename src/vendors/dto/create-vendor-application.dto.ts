@@ -72,7 +72,10 @@ export class VendorApplicationAddressDto {
 }
 
 export class CreateVendorApplicationDto {
-  @ApiPropertyOptional({ description: 'Accepted for legacy clients; authenticated user identity is authoritative.' })
+  @ApiPropertyOptional({
+    description:
+      'Accepted for legacy clients; authenticated user identity is authoritative.',
+  })
   @IsOptional()
   @IsUUID()
   userId?: string;
@@ -96,11 +99,17 @@ export class CreateVendorApplicationDto {
   @Matches(/^[+()\d.\-\s]{7,30}$/)
   businessPhone: string;
 
-  @ApiProperty({ description: 'Business structure', enum: ['individual', 'llc', 'corporation', 'partnership', 'other'] })
+  @ApiProperty({
+    description: 'Business structure',
+    enum: ['individual', 'llc', 'corporation', 'partnership', 'other'],
+  })
   @IsIn(['individual', 'llc', 'corporation', 'partnership', 'other'])
   businessType: string;
 
-  @ApiProperty({ description: 'Business address', type: VendorApplicationAddressDto })
+  @ApiProperty({
+    description: 'Business address',
+    type: VendorApplicationAddressDto,
+  })
   @ValidateNested()
   @Type(() => VendorApplicationAddressDto)
   businessAddress: VendorApplicationAddressDto;

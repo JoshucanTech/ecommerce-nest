@@ -26,12 +26,16 @@ import { Roles } from '../auth/decorators/roles.decorator';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class WishlistController {
-  constructor(private readonly wishlistService: WishlistService) { }
+  constructor(private readonly wishlistService: WishlistService) {}
 
   @Get()
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Get user wishlist' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to fetch wishlist for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to fetch wishlist for (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Returns the user wishlist' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getWishlist(@CurrentUser() user, @Query('userId') userId?: string) {
@@ -43,7 +47,11 @@ export class WishlistController {
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Add product to wishlist' })
   @ApiParam({ name: 'productId', description: 'Product ID' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to manage wishlist for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to manage wishlist for (Admin only)',
+  })
   @ApiResponse({
     status: 201,
     description: 'Product added to wishlist successfully',
@@ -63,7 +71,11 @@ export class WishlistController {
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Remove product from wishlist' })
   @ApiParam({ name: 'productId', description: 'Product ID' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to manage wishlist for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to manage wishlist for (Admin only)',
+  })
   @ApiResponse({
     status: 200,
     description: 'Product removed from wishlist successfully',
@@ -82,7 +94,11 @@ export class WishlistController {
   @Delete()
   @Roles('BUYER', 'VENDOR', 'ADMIN', 'RIDER')
   @ApiOperation({ summary: 'Clear wishlist' })
-  @ApiQuery({ name: 'userId', required: false, description: 'User ID to clear wishlist for (Admin only)' })
+  @ApiQuery({
+    name: 'userId',
+    required: false,
+    description: 'User ID to clear wishlist for (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Wishlist cleared successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   clearWishlist(@CurrentUser() user, @Query('userId') userId?: string) {

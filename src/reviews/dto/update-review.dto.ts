@@ -29,7 +29,8 @@ export class UpdateReviewDto {
   comment?: string;
 
   @ApiPropertyOptional({
-    description: 'Update or revoke consent to feature this review as a testimonial',
+    description:
+      'Update or revoke consent to feature this review as a testimonial',
   })
   @IsOptional()
   @IsBoolean()

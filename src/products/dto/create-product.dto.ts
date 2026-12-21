@@ -125,7 +125,10 @@ export class CreateProductDto {
   @ApiProperty({
     description: 'Array of Category IDs',
     type: [String],
-    example: ['123e4567-e89b-12d3-a456-426614174000', '123e4567-e89b-12d3-a456-426614174001'],
+    example: [
+      '123e4567-e89b-12d3-a456-426614174000',
+      '123e4567-e89b-12d3-a456-426614174001',
+    ],
   })
   @IsArray()
   @IsUUID(undefined, { each: true })

@@ -41,7 +41,7 @@ export class ProductsController {
   constructor(
     private readonly productsService: ProductsService,
     private readonly redisService: RedisService,
-  ) { }
+  ) {}
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -170,9 +170,16 @@ export class ProductsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get all products for a specific vendor' })
-  @ApiQuery({ name: 'vendorUserId', required: false, description: 'User ID of the vendor (Admin only)' })
+  @ApiQuery({
+    name: 'vendorUserId',
+    required: false,
+    description: 'User ID of the vendor (Admin only)',
+  })
   @ApiResponse({ status: 200, description: 'Returns vendor products' })
-  getVendorProducts(@CurrentUser() user, @Query('vendorUserId') vendorUserId?: string) {
+  getVendorProducts(
+    @CurrentUser() user,
+    @Query('vendorUserId') vendorUserId?: string,
+  ) {
     let targetUserId: string | undefined;
     if (user.role === UserRole.ADMIN || user.role === UserRole.SUB_ADMIN) {
       targetUserId = vendorUserId; // Can be undefined, effectively fetching all products
@@ -248,7 +255,8 @@ export class ProductsController {
     name: 'inStock',
     required: false,
     type: Boolean,
-    description: 'When true, only products with available quantity are returned',
+    description:
+      'When true, only products with available quantity are returned',
   })
   @ApiQuery({
     name: 'sortBy',
@@ -329,8 +337,10 @@ export class ProductsController {
     @Req() req?: any,
   ) {
     const storefrontVendorId = req.headers['x-storefront-vendor'];
-    const parsedMinPrice = minPrice === undefined ? undefined : Number(minPrice);
-    const parsedMaxPrice = maxPrice === undefined ? undefined : Number(maxPrice);
+    const parsedMinPrice =
+      minPrice === undefined ? undefined : Number(minPrice);
+    const parsedMaxPrice =
+      maxPrice === undefined ? undefined : Number(maxPrice);
     if (
       (parsedMinPrice !== undefined && !Number.isFinite(parsedMinPrice)) ||
       (parsedMaxPrice !== undefined && !Number.isFinite(parsedMaxPrice))
@@ -348,7 +358,10 @@ export class ProductsController {
       maxPrice: parsedMaxPrice,
       sortBy,
       sortOrder,
-      tags: tags?.split(',').map((tag) => tag.trim()).filter(Boolean),
+      tags: tags
+        ?.split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean),
       inStock: inStock === 'true',
       storefrontVendorId,
     });
@@ -402,8 +415,13 @@ export class ProductsController {
   getViewed(@Req() req, @Query('vendorSlug') vendorSlug?: string) {
     const userId = req.user?.id;
     // const sessionId = req.cookies['session_id']; // or generate if missing
-    const sessionId = req?.headers['x-anonymous-id']?.toString() || 'sessionId-12345';
-    return this.productsService.getRecentlyViewed(userId, sessionId, vendorSlug);
+    const sessionId =
+      req?.headers['x-anonymous-id']?.toString() || 'sessionId-12345';
+    return this.productsService.getRecentlyViewed(
+      userId,
+      sessionId,
+      vendorSlug,
+    );
   }
 
   @Post('recently-viewed')

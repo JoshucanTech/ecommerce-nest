@@ -39,7 +39,7 @@ export class ProductsService {
     private productValidationService: ProductValidationService,
     private productCalculatorService: ProductCalculatorService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
   async create(createProductDto: CreateProductDto, userId: string) {
     const vendor = await this.prisma.vendor.findUnique({
@@ -64,11 +64,12 @@ export class ProductsService {
         ...rest,
         slug,
         vendorId: vendor.id,
-        ...(categoryIds && categoryIds.length > 0 && {
-          categories: {
-            connect: categoryIds.map((id) => ({ id })),
-          },
-        }),
+        ...(categoryIds &&
+          categoryIds.length > 0 && {
+            categories: {
+              connect: categoryIds.map((id) => ({ id })),
+            },
+          }),
       },
     });
 
@@ -117,7 +118,10 @@ export class ProductsService {
     }
 
     if (category) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category);
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          category,
+        );
       where.categories = {
         some: isUuid ? { id: category } : { slug: category },
       };
@@ -132,7 +136,10 @@ export class ProductsService {
     }
 
     if (vendor) {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(vendor);
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          vendor,
+        );
       where.vendor = isUuid ? { id: vendor } : { slug: vendor };
     }
 
@@ -172,8 +179,16 @@ export class ProductsService {
     let processedProducts = products;
     if (storefrontVendorId) {
       processedProducts = products.sort((a, b) => {
-        if (a.vendorId === storefrontVendorId && b.vendorId !== storefrontVendorId) return -1;
-        if (a.vendorId !== storefrontVendorId && b.vendorId === storefrontVendorId) return 1;
+        if (
+          a.vendorId === storefrontVendorId &&
+          b.vendorId !== storefrontVendorId
+        )
+          return -1;
+        if (
+          a.vendorId !== storefrontVendorId &&
+          b.vendorId === storefrontVendorId
+        )
+          return 1;
         return 0;
       });
     }
@@ -229,11 +244,9 @@ export class ProductsService {
     }
 
     if (actor.role === 'SUB_ADMIN') {
-      this.rbacService.checkPermission(
-        actor,
-        'PRODUCTS' as any,
-        ['VIEW' as any]
-      );
+      this.rbacService.checkPermission(actor, 'PRODUCTS' as any, [
+        'VIEW' as any,
+      ]);
 
       const scopeFilter = this.rbacService.buildScopeFilter(
         actor,
@@ -241,12 +254,12 @@ export class ProductsService {
         ['VIEW' as any],
         {
           includeLocation: true,
-        }
+        },
       );
 
       if (scopeFilter) {
         where.vendor = {
-          businessAddress: scopeFilter
+          businessAddress: scopeFilter,
         };
       }
     }
@@ -339,8 +352,7 @@ export class ProductsService {
         shippingPolicy: true,
         flashSaleItems: {
           include: {
-            flashSale: {
-            },
+            flashSale: {},
           },
         },
       },
@@ -381,11 +393,11 @@ export class ProductsService {
       shortDescription,
       activeFlashSale: activeFlashSale
         ? {
-          id: activeFlashSale.id,
-          name: activeFlashSale.name,
-          discountPercentage: activeFlashSale.discountPercentage,
-          endDate: activeFlashSale.endDate,
-        }
+            id: activeFlashSale.id,
+            name: activeFlashSale.name,
+            discountPercentage: activeFlashSale.discountPercentage,
+            endDate: activeFlashSale.endDate,
+          }
         : null,
       shippingInfo, // Add shipping information for display
     };

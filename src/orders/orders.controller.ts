@@ -31,7 +31,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) { }
+  constructor(private readonly ordersService: OrdersService) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()
@@ -77,7 +77,12 @@ export class OrdersController {
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'status', required: false })
-  @ApiQuery({ name: 'paymentStatus', required: false, description: 'Filter by payment status. Defaults to COMPLETED for customers' })
+  @ApiQuery({
+    name: 'paymentStatus',
+    required: false,
+    description:
+      'Filter by payment status. Defaults to COMPLETED for customers',
+  })
   @ApiResponse({
     status: 200,
     description: 'Return all orders for the authenticated user.',

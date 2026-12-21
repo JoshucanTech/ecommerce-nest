@@ -173,9 +173,9 @@ describe('RidersService application workflow', () => {
       dateOfBirth: '2012-01-01',
     };
 
-    await expect(
-      service.apply(underagePayload, 'user-1'),
-    ).rejects.toThrow('Rider applicants must be at least 18 years old');
+    await expect(service.apply(underagePayload, 'user-1')).rejects.toThrow(
+      'Rider applicants must be at least 18 years old',
+    );
   });
 
   it('does not approve applications that are not pending', async () => {
@@ -185,9 +185,9 @@ describe('RidersService application workflow', () => {
     });
     transaction.riderApplication.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.approveApplication(application.id)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.approveApplication(application.id),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction.user.update).not.toHaveBeenCalled();
     expect(transaction.rider.create).not.toHaveBeenCalled();
   });
@@ -228,9 +228,9 @@ describe('RidersService application workflow', () => {
       status: ApplicationStatus.PENDING,
     });
 
-    await expect(service.approveApplication(application.id)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.approveApplication(application.id),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction.riderApplication.updateMany).not.toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: ApplicationStatus.APPROVED }),

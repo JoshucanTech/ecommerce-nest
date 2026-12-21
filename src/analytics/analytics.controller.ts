@@ -11,16 +11,19 @@ import { ApiOperation, ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 @Controller('analytics')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AnalyticsController {
-    constructor(private readonly analyticsService: AnalyticsService) { }
+  constructor(private readonly analyticsService: AnalyticsService) {}
 
-    @Get('dashboard')
-    @Roles('ADMIN', 'VENDOR', 'SUB_ADMIN')
-    @ApiOperation({ summary: 'Get dashboard analytics stats' })
-    getDashboardStats(
-        @CurrentUser() user: any,
-        @Query('startDate') startDate?: string,
-        @Query('endDate') endDate?: string,
-    ) {
-        return this.analyticsService.getDashboardStats(user, { startDate, endDate });
-    }
+  @Get('dashboard')
+  @Roles('ADMIN', 'VENDOR', 'SUB_ADMIN')
+  @ApiOperation({ summary: 'Get dashboard analytics stats' })
+  getDashboardStats(
+    @CurrentUser() user: any,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.analyticsService.getDashboardStats(user, {
+      startDate,
+      endDate,
+    });
+  }
 }

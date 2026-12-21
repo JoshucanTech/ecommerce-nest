@@ -39,7 +39,6 @@ export class UpdateProfileDto {
   @IsString()
   email?: string;
 
-
   @ApiPropertyOptional({
     description: 'User biography or personal description',
     example: 'I love shopping for tech gadgets!',
@@ -74,5 +73,3 @@ export class UpdateProfileDto {
   @IsOptional()
   profile?: any;
 }
-
-

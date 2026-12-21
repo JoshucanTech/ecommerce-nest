@@ -1,4 +1,13 @@
-import { IsString, IsNotEmpty, IsEnum, IsNumber, IsOptional, IsDateString, IsBoolean, Min } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  IsBoolean,
+  Min,
+} from 'class-validator';
 import { DiscountType } from '@prisma/client';
 
 export class CreateCouponDto {

@@ -22,7 +22,7 @@ export class DeliveriesService {
     private notificationsService: NotificationsService,
     private ridersService: RidersService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
   async create(createDeliveryDto: CreateDeliveryDto, user: any) {
     const {
@@ -161,7 +161,7 @@ export class DeliveriesService {
     const skip = (page - 1) * limit;
 
     // Build where conditions
-    let where: any = {};
+    const where: any = {};
 
     if (status) {
       where.status = status;
@@ -189,11 +189,10 @@ export class DeliveriesService {
       }
 
       // Check permissions
-      this.rbacService.checkPermission(
-        actor,
-        'DELIVERIES' as any,
-        ['VIEW' as any, 'MANAGE' as any]
-      );
+      this.rbacService.checkPermission(actor, 'DELIVERIES' as any, [
+        'VIEW' as any,
+        'MANAGE' as any,
+      ]);
 
       // Build scope filter for delivery addresses
       const scopeFilter = this.rbacService.buildScopeFilter(
@@ -202,14 +201,14 @@ export class DeliveriesService {
         ['VIEW' as any, 'MANAGE' as any],
         {
           includeLocation: true,
-        }
+        },
       );
 
       if (scopeFilter) {
         // Apply filter to both pickup and delivery addresses
         where.OR = [
           { pickupAddress: scopeFilter },
-          { deliveryAddress: scopeFilter }
+          { deliveryAddress: scopeFilter },
         ];
       }
     }
@@ -757,8 +756,14 @@ export class DeliveriesService {
 
     // Sync order status
     let newOrderStatus: OrderStatus | null = null;
-    if (status === DeliveryStatus.PICKED_UP || status === DeliveryStatus.IN_TRANSIT) {
-      newOrderStatus = status === DeliveryStatus.IN_TRANSIT ? OrderStatus.OUT_FOR_DELIVERY : OrderStatus.SHIPPED;
+    if (
+      status === DeliveryStatus.PICKED_UP ||
+      status === DeliveryStatus.IN_TRANSIT
+    ) {
+      newOrderStatus =
+        status === DeliveryStatus.IN_TRANSIT
+          ? OrderStatus.OUT_FOR_DELIVERY
+          : OrderStatus.SHIPPED;
     } else if (status === DeliveryStatus.DELIVERED) {
       newOrderStatus = OrderStatus.DELIVERED;
     }
@@ -878,7 +883,9 @@ export class DeliveriesService {
     });
 
     if (!rider || !rider.isVerified) {
-      throw new ForbiddenException('Only verified riders can accept deliveries');
+      throw new ForbiddenException(
+        'Only verified riders can accept deliveries',
+      );
     }
 
     if (!rider.isAvailable) {

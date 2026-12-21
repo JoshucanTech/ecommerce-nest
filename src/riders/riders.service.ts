@@ -12,7 +12,7 @@ import { calculateDistance } from '../utils/geo';
 
 @Injectable()
 export class RidersService {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
   private validateApplicantDetails(dateOfBirth: string) {
     const birthDate = new Date(dateOfBirth);
@@ -29,7 +29,9 @@ export class RidersService {
       ),
     );
     if (birthDate > minimumBirthDate) {
-      throw new BadRequestException('Rider applicants must be at least 18 years old');
+      throw new BadRequestException(
+        'Rider applicants must be at least 18 years old',
+      );
     }
     return birthDate;
   }
@@ -168,10 +170,7 @@ export class RidersService {
     return application;
   }
 
-  async updateMyApplication(
-    userId: string,
-    dto: CreateRiderApplicationDto,
-  ) {
+  async updateMyApplication(userId: string, dto: CreateRiderApplicationDto) {
     const application = await this.prisma.riderApplication.findUnique({
       where: { userId },
     });
@@ -215,12 +214,14 @@ export class RidersService {
           residentialAddress: dto.residentialAddress.trim(),
           contactPhone: dto.contactPhone.trim(),
           emergencyContactName: dto.emergencyContactName.trim(),
-          emergencyContactRelationship:
-            dto.emergencyContactRelationship.trim(),
+          emergencyContactRelationship: dto.emergencyContactRelationship.trim(),
           emergencyContactPhone: dto.emergencyContactPhone.trim(),
           ...(dto.documents
             ? {
-                documents: dto.documents.map(({ type, url }) => ({ type, url })),
+                documents: dto.documents.map(({ type, url }) => ({
+                  type,
+                  url,
+                })),
               }
             : {}),
           status: ApplicationStatus.PENDING,
@@ -331,11 +332,8 @@ export class RidersService {
     }
 
     // Update application
-    const {
-      documents,
-      dateOfBirth,
-      ...applicationData
-    } = updateRiderApplicationDto;
+    const { documents, dateOfBirth, ...applicationData } =
+      updateRiderApplicationDto;
     return this.prisma.riderApplication.update({
       where: { id },
       data: {
@@ -345,7 +343,10 @@ export class RidersService {
           : {}),
         ...(documents
           ? {
-              documents: documents.map(({ type, url }) => ({ type, url })) as Prisma.InputJsonArray,
+              documents: documents.map(({ type, url }) => ({
+                type,
+                url,
+              })) as Prisma.InputJsonArray,
             }
           : {}),
       },
@@ -359,7 +360,9 @@ export class RidersService {
       });
 
       if (!application) {
-        throw new NotFoundException(`Rider application with ID ${id} not found`);
+        throw new NotFoundException(
+          `Rider application with ID ${id} not found`,
+        );
       }
 
       const documents = Array.isArray(application.documents)
@@ -381,11 +384,7 @@ export class RidersService {
         'PROOF_OF_ADDRESS',
         ...(application.vehicleType === 'BICYCLE'
           ? []
-          : [
-              'DRIVER_LICENSE',
-              'VEHICLE_REGISTRATION',
-              'VEHICLE_INSURANCE',
-            ]),
+          : ['DRIVER_LICENSE', 'VEHICLE_REGISTRATION', 'VEHICLE_INSURANCE']),
       ];
       const missingDocumentTypes = requiredDocumentTypes.filter(
         (type) => !documentTypes.has(type),
@@ -402,16 +401,14 @@ export class RidersService {
       );
       if (!governmentId || missingDocumentTypes.length > 0) {
         throw new BadRequestException(
-          `Cannot approve rider application. Missing verification documents: ${
-            [
-              ...missingDocumentTypes.map((type) =>
-                type
-                  .toLowerCase()
-                  .replace(/_/g, ' ')
-                  .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()),
-              ),
-            ].join(', ')
-          }`,
+          `Cannot approve rider application. Missing verification documents: ${[
+            ...missingDocumentTypes.map((type) =>
+              type
+                .toLowerCase()
+                .replace(/_/g, ' ')
+                .replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()),
+            ),
+          ].join(', ')}`,
         );
       }
 
@@ -599,7 +596,10 @@ export class RidersService {
         displayStatus = 'pending';
       } else if (rider.status === 'REJECTED') {
         displayStatus = 'rejected';
-      } else if (rider.status === 'APPROVED' && rider.user.status === 'ACTIVE') {
+      } else if (
+        rider.status === 'APPROVED' &&
+        rider.user.status === 'ACTIVE'
+      ) {
         displayStatus = 'active';
       }
 
@@ -722,7 +722,6 @@ export class RidersService {
     });
   }
 
-
   async updateLocation(userId: string, latitude: number, longitude: number) {
     const rider = await this.prisma.rider.findUnique({
       where: { userId },
@@ -788,14 +787,14 @@ export class RidersService {
       if (userStatus) {
         await this.prisma.user.update({
           where: { id: rider.userId },
-          data: { status: userStatus as any },
+          data: { status: userStatus },
         });
       }
 
       if (riderStatus) {
         await this.prisma.rider.update({
           where: { id },
-          data: { status: riderStatus as any }
+          data: { status: riderStatus },
         });
       }
     }
@@ -863,19 +862,20 @@ export class RidersService {
     const rider = await this.prisma.rider.findUnique({ where: { userId } });
     if (!rider) throw new NotFoundException('Rider profile not found');
 
-    const [totalEarnings, pendingEarnings, completedDeliveries] = await Promise.all([
-      this.prisma.riderEarning.aggregate({
-        where: { riderId: rider.id },
-        _sum: { amount: true },
-      }),
-      this.prisma.riderEarning.aggregate({
-        where: { riderId: rider.id, status: 'PENDING' },
-        _sum: { amount: true },
-      }),
-      this.prisma.delivery.count({
-        where: { riderId: rider.id, status: 'DELIVERED' },
-      }),
-    ]);
+    const [totalEarnings, pendingEarnings, completedDeliveries] =
+      await Promise.all([
+        this.prisma.riderEarning.aggregate({
+          where: { riderId: rider.id },
+          _sum: { amount: true },
+        }),
+        this.prisma.riderEarning.aggregate({
+          where: { riderId: rider.id, status: 'PENDING' },
+          _sum: { amount: true },
+        }),
+        this.prisma.delivery.count({
+          where: { riderId: rider.id, status: 'DELIVERED' },
+        }),
+      ]);
 
     // Graph data for last 7 days
     const last7Days = [];

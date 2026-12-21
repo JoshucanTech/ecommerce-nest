@@ -4,9 +4,9 @@ import { PositionsController } from './positions.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
-    imports: [PrismaModule],
-    controllers: [PositionsController],
-    providers: [PositionsService],
-    exports: [PositionsService],
+  imports: [PrismaModule],
+  controllers: [PositionsController],
+  providers: [PositionsService],
+  exports: [PositionsService],
 })
-export class PositionsModule { }
+export class PositionsModule {}

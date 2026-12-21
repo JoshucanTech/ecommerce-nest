@@ -81,7 +81,6 @@ import { AdminModule } from './admin/admin.module';
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
     }),
-
   ],
   controllers: [AppController, TestController],
   providers: [

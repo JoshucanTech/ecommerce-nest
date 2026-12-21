@@ -8,9 +8,15 @@ import { ProductsModule } from 'src/products/products.module';
 import { RbacModule } from '../common/rbac';
 
 @Module({
-  imports: [PrismaModule, UsersModule, OrdersModule, ProductsModule, RbacModule],
+  imports: [
+    PrismaModule,
+    UsersModule,
+    OrdersModule,
+    ProductsModule,
+    RbacModule,
+  ],
   controllers: [VendorsController],
   providers: [VendorsService],
   exports: [VendorsService],
 })
-export class VendorsModule { }
+export class VendorsModule {}

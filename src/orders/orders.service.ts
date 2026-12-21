@@ -8,7 +8,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto, OrderItemDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto';
-import { OrderStatus, PaymentStatus, UserRole, PermissionResource, PermissionAction } from '@prisma/client';
+import {
+  OrderStatus,
+  PaymentStatus,
+  UserRole,
+  PermissionResource,
+  PermissionAction,
+} from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import { PaymentsService } from '../payments/payments.service';
 import { RedisService } from '../redis/redis.service';
@@ -31,9 +37,13 @@ export class OrdersService {
     private couponsService: CouponsService,
     private shippingCostService: ShippingCostService,
     private rbacService: RbacService,
-  ) { }
+  ) {}
 
-  private async checkSubAdminOrderAccess(order: any, userId: string, actions: PermissionAction[]) {
+  private async checkSubAdminOrderAccess(
+    order: any,
+    userId: string,
+    actions: PermissionAction[],
+  ) {
     const fullUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -61,7 +71,7 @@ export class OrdersService {
       PermissionResource.ORDERS,
       actions,
       { shippingAddress: address, address },
-      { addressField: 'shippingAddress', includeLocation: true }
+      { addressField: 'shippingAddress', includeLocation: true },
     );
   }
 
@@ -92,9 +102,9 @@ export class OrdersService {
     // Process coupons if provided
     const processedCoupons = createOrderDto.couponCode
       ? await this.couponsService.processCoupons(
-        createOrderDto.couponCode,
-        itemsByVendor,
-      )
+          createOrderDto.couponCode,
+          itemsByVendor,
+        )
       : null;
 
     // Calculate vendor totals with discounts and shipping costs
@@ -614,7 +624,7 @@ export class OrdersService {
       throw new NotFoundException('User not found');
     }
 
-    let where: any = {
+    const where: any = {
       status: { not: 'CANCELLED' },
     };
 
@@ -630,36 +640,50 @@ export class OrdersService {
         p.positionPermissions.map((pp) => pp.permission),
       );
 
-      const canAccessDashboard = permissions.some(p =>
-        [PermissionResource.ORDERS, PermissionResource.USERS, PermissionResource.VENDORS, PermissionResource.DELIVERIES, PermissionResource.ANALYTICS].some(res => res === p.resource) &&
-        (p.action === PermissionAction.VIEW || p.action === PermissionAction.MANAGE)
+      const canAccessDashboard = permissions.some(
+        (p) =>
+          [
+            PermissionResource.ORDERS,
+            PermissionResource.USERS,
+            PermissionResource.VENDORS,
+            PermissionResource.DELIVERIES,
+            PermissionResource.ANALYTICS,
+          ].some((res) => res === p.resource) &&
+          (p.action === PermissionAction.VIEW ||
+            p.action === PermissionAction.MANAGE),
       );
 
       if (!canAccessDashboard) {
-        throw new ForbiddenException('No permission to access dashboard statistics');
+        throw new ForbiddenException(
+          'No permission to access dashboard statistics',
+        );
       }
 
       // Try to get order permissions
       try {
-        this.rbacService.checkPermission(
-          user,
-          PermissionResource.ORDERS,
-          [PermissionAction.VIEW, PermissionAction.MANAGE, PermissionAction.EDIT]
-        );
+        this.rbacService.checkPermission(user, PermissionResource.ORDERS, [
+          PermissionAction.VIEW,
+          PermissionAction.MANAGE,
+          PermissionAction.EDIT,
+        ]);
 
         // Build scope filter using RbacService
         const scopeFilter = this.rbacService.buildScopeFilter(
           user,
           PermissionResource.ORDERS,
-          [PermissionAction.VIEW, PermissionAction.MANAGE, PermissionAction.EDIT],
-          { addressField: 'shippingAddress', includeLocation: true }
+          [
+            PermissionAction.VIEW,
+            PermissionAction.MANAGE,
+            PermissionAction.EDIT,
+          ],
+          { addressField: 'shippingAddress', includeLocation: true },
         );
 
         if (scopeFilter) {
           // Apply filter to both shippingAddress and address fields
           where.OR = [
             { shippingAddress: scopeFilter },
-            { address: scopeFilter }
+            { address: scopeFilter },
           ];
         }
       } catch (error) {
@@ -762,9 +786,7 @@ export class OrdersService {
     const lastMonthSales = lastMonthSalesAgg._sum.totalAmount || 0;
     let growth = 0;
     if (lastMonthSales > 0) {
-      growth =
-        ((currentTotalSales - lastMonthSales) / lastMonthSales) *
-        100;
+      growth = ((currentTotalSales - lastMonthSales) / lastMonthSales) * 100;
     } else if (currentTotalSales > 0) {
       growth = 100; // 100% growth if started from 0
     }
@@ -799,10 +821,7 @@ export class OrdersService {
     const orders = await this.prisma.order.findMany({
       where: {
         userId,
-        OR: [
-          { transactionRef },
-          { paymentIntentId: transactionRef },
-        ],
+        OR: [{ transactionRef }, { paymentIntentId: transactionRef }],
       },
       include: {
         items: {
@@ -1011,13 +1030,19 @@ export class OrdersService {
 
     if (user.role === 'VENDOR') {
       if (order.vendor?.userId !== user.id) {
-        throw new ForbiddenException('You do not have permission to view this order');
+        throw new ForbiddenException(
+          'You do not have permission to view this order',
+        );
       }
       return order;
     }
 
     if (user.role === 'SUB_ADMIN') {
-      await this.checkSubAdminOrderAccess(order, user.id, [PermissionAction.VIEW, PermissionAction.MANAGE, PermissionAction.EDIT]);
+      await this.checkSubAdminOrderAccess(order, user.id, [
+        PermissionAction.VIEW,
+        PermissionAction.MANAGE,
+        PermissionAction.EDIT,
+      ]);
       return order;
     }
 
@@ -1059,7 +1084,10 @@ export class OrdersService {
     } else if (user.role === 'VENDOR' && order.vendor?.userId === user.id) {
       // Vendor owner check
     } else if (user.role === 'SUB_ADMIN') {
-      await this.checkSubAdminOrderAccess(order, user.id, [PermissionAction.MANAGE, PermissionAction.EDIT]);
+      await this.checkSubAdminOrderAccess(order, user.id, [
+        PermissionAction.MANAGE,
+        PermissionAction.EDIT,
+      ]);
     } else {
       throw new ForbiddenException(
         'You do not have permission to update this order',
@@ -1155,16 +1183,23 @@ export class OrdersService {
       // Admin bypass
     } else if (user.role === 'VENDOR') {
       // Check if vendor owns the order
-      const vendor = await this.prisma.vendor.findUnique({ where: { userId: user.id } });
+      const vendor = await this.prisma.vendor.findUnique({
+        where: { userId: user.id },
+      });
       if (order.vendorId !== vendor?.id) {
-        throw new ForbiddenException('You do not have permission to cancel this order');
+        throw new ForbiddenException(
+          'You do not have permission to cancel this order',
+        );
       }
     } else if (user.role === 'SUB_ADMIN') {
       const orderWithFullInfo = await this.prisma.order.findUnique({
         where: { id },
-        include: { shippingAddress: true, address: true, vendor: true }
+        include: { shippingAddress: true, address: true, vendor: true },
       });
-      await this.checkSubAdminOrderAccess(orderWithFullInfo, user.id, [PermissionAction.MANAGE, PermissionAction.EDIT]);
+      await this.checkSubAdminOrderAccess(orderWithFullInfo, user.id, [
+        PermissionAction.MANAGE,
+        PermissionAction.EDIT,
+      ]);
     } else if (order.userId !== user.id) {
       throw new ForbiddenException(
         'You do not have permission to cancel this order',
@@ -1307,7 +1342,9 @@ export class OrdersService {
       const orderPermissions = permissions.filter(
         (p) =>
           p.resource === PermissionResource.ORDERS &&
-          (p.action === PermissionAction.VIEW || p.action === PermissionAction.MANAGE || p.action === PermissionAction.EDIT),
+          (p.action === PermissionAction.VIEW ||
+            p.action === PermissionAction.MANAGE ||
+            p.action === PermissionAction.EDIT),
       );
 
       if (orderPermissions.length === 0) {
@@ -1318,51 +1355,121 @@ export class OrdersService {
       const profileCities = user.subAdminProfile?.allowedCities || [];
       const profileStates = user.subAdminProfile?.allowedStates || [];
       const profileCountries = user.subAdminProfile?.allowedCountries || [];
-      const hasProfileRestrictions = profileCities.length > 0 || profileStates.length > 0 || profileCountries.length > 0;
+      const hasProfileRestrictions =
+        profileCities.length > 0 ||
+        profileStates.length > 0 ||
+        profileCountries.length > 0;
 
-      const profileFilter = hasProfileRestrictions ? {
-        AND: [
-          ...(profileCities.length > 0 ? [{ city: { in: profileCities, mode: 'insensitive' as const } }] : []),
-          ...(profileStates.length > 0 ? [{ state: { in: profileStates, mode: 'insensitive' as const } }] : []),
-          ...(profileCountries.length > 0 ? [{ country: { in: profileCountries, mode: 'insensitive' as const } }] : []),
-        ]
-      } : null;
+      const profileFilter = hasProfileRestrictions
+        ? {
+            AND: [
+              ...(profileCities.length > 0
+                ? [
+                    {
+                      city: { in: profileCities, mode: 'insensitive' as const },
+                    },
+                  ]
+                : []),
+              ...(profileStates.length > 0
+                ? [
+                    {
+                      state: {
+                        in: profileStates,
+                        mode: 'insensitive' as const,
+                      },
+                    },
+                  ]
+                : []),
+              ...(profileCountries.length > 0
+                ? [
+                    {
+                      country: {
+                        in: profileCountries,
+                        mode: 'insensitive' as const,
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          }
+        : null;
 
-      const hasGlobalPermission = orderPermissions.some(p => !p.scope);
+      const hasGlobalPermission = orderPermissions.some((p) => !p.scope);
       const permissionScopes = orderPermissions
-        .filter(p => p.scope)
-        .map(p => p.scope as any);
+        .filter((p) => p.scope)
+        .map((p) => p.scope as any);
 
-      const permissionFilter = (!hasGlobalPermission && permissionScopes.length > 0) ? {
-        OR: permissionScopes.map(scope => ({
-          AND: [
-            ...(scope.location?.cities?.length > 0 ? [{ city: { in: scope.location.cities, mode: 'insensitive' as const } }] : []),
-            ...(scope.location?.states?.length > 0 ? [{ state: { in: scope.location.states, mode: 'insensitive' as const } }] : []),
-            ...(scope.location?.countries?.length > 0 ? [{ country: { in: scope.location.countries, mode: 'insensitive' as const } }] : []),
-          ].filter(Boolean)
-        }))
-      } : null;
+      const permissionFilter =
+        !hasGlobalPermission && permissionScopes.length > 0
+          ? {
+              OR: permissionScopes.map((scope) => ({
+                AND: [
+                  ...(scope.location?.cities?.length > 0
+                    ? [
+                        {
+                          city: {
+                            in: scope.location.cities,
+                            mode: 'insensitive' as const,
+                          },
+                        },
+                      ]
+                    : []),
+                  ...(scope.location?.states?.length > 0
+                    ? [
+                        {
+                          state: {
+                            in: scope.location.states,
+                            mode: 'insensitive' as const,
+                          },
+                        },
+                      ]
+                    : []),
+                  ...(scope.location?.countries?.length > 0
+                    ? [
+                        {
+                          country: {
+                            in: scope.location.countries,
+                            mode: 'insensitive' as const,
+                          },
+                        },
+                      ]
+                    : []),
+                ].filter(Boolean),
+              })),
+            }
+          : null;
 
       const where: any = {};
-      if (params.status && params.status !== 'all') where.status = params.status;
-      if (params.paymentStatus && params.paymentStatus !== 'all') where.paymentStatus = params.paymentStatus;
+      if (params.status && params.status !== 'all')
+        where.status = params.status;
+      if (params.paymentStatus && params.paymentStatus !== 'all')
+        where.paymentStatus = params.paymentStatus;
 
       if (profileFilter || (permissionFilter && !hasGlobalPermission)) {
         const combinedLocationFilter = {
           AND: [
             ...(profileFilter ? [profileFilter] : []),
-            ...(permissionFilter && !hasGlobalPermission ? [permissionFilter] : []),
-          ].filter(Boolean)
+            ...(permissionFilter && !hasGlobalPermission
+              ? [permissionFilter]
+              : []),
+          ].filter(Boolean),
         };
 
         where.OR = [
           { shippingAddress: combinedLocationFilter },
-          { address: combinedLocationFilter }
+          { address: combinedLocationFilter },
         ];
       }
 
-      if (!hasGlobalPermission && permissionScopes.length === 0 && !profileFilter) {
-        return { data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } };
+      if (
+        !hasGlobalPermission &&
+        permissionScopes.length === 0 &&
+        !profileFilter
+      ) {
+        return {
+          data: [],
+          meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+        };
       }
 
       const skip = (params.page - 1) * params.limit;

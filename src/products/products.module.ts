@@ -31,4 +31,4 @@ import { RbacModule } from '../common/rbac';
     ProductViewTrackerService,
   ],
 })
-export class ProductsModule { }
+export class ProductsModule {}

@@ -29,17 +29,14 @@ export class AuthService {
     private eventEmitter: EventEmitter2,
     private usersService: UsersService,
     @Inject(REQUEST) private readonly request: Request,
-  ) { }
+  ) {}
 
   async register(registerDto: RegisterDto) {
     return this.createUser(registerDto, UserRole.BUYER);
   }
 
   async registerAsAdmin(registerDto: RegisterDto) {
-    return this.createUser(
-      registerDto,
-      registerDto.role ?? UserRole.BUYER,
-    );
+    return this.createUser(registerDto, registerDto.role ?? UserRole.BUYER);
   }
 
   private async createUser(registerDto: RegisterDto, role: UserRole) {
@@ -75,7 +72,8 @@ export class AuthService {
     });
 
     // Emit event to merge carts
-    const sessionId = (this.request.headers['x-anonymous-id'] || this.request.headers['x-session-id']) as string;
+    const sessionId = (this.request.headers['x-anonymous-id'] ||
+      this.request.headers['x-session-id']) as string;
     if (sessionId) {
       this.eventEmitter.emit('user.login', {
         userId: user.id,
@@ -85,7 +83,12 @@ export class AuthService {
 
     // Generate tokens
     const positions = user.positions.map((p) => p.name);
-    const tokens = await this.generateTokens(user.id, user.email, user.role, positions);
+    const tokens = await this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+      positions,
+    );
 
     // Save refresh token
     await this.saveRefreshToken(
@@ -137,7 +140,8 @@ export class AuthService {
     }
 
     // Emit event to merge carts
-    const sessionId = (this.request.headers['x-anonymous-id'] || this.request.headers['x-session-id']) as string;
+    const sessionId = (this.request.headers['x-anonymous-id'] ||
+      this.request.headers['x-session-id']) as string;
     if (sessionId) {
       this.eventEmitter.emit('user.login', {
         userId: user.id,
@@ -154,7 +158,12 @@ export class AuthService {
 
     // Generate tokens
     const positions = user.positions.map((p) => p.name);
-    const tokens = await this.generateTokens(user.id, user.email, user.role, positions);
+    const tokens = await this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+      positions,
+    );
 
     // Save refresh token
     await this.saveRefreshToken(
@@ -187,9 +196,9 @@ export class AuthService {
         include: {
           user: {
             include: {
-              positions: true
-            }
-          }
+              positions: true,
+            },
+          },
         },
       });
 
@@ -248,11 +257,15 @@ export class AuthService {
         secret: this.configService.get('JWT_REFRESH_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('The refresh token is invalid or expired');
+      throw new UnauthorizedException(
+        'The refresh token is invalid or expired',
+      );
     }
 
     if (payload.sub !== userId) {
-      throw new UnauthorizedException('Refresh token does not match this account');
+      throw new UnauthorizedException(
+        'Refresh token does not match this account',
+      );
     }
 
     const storedToken = await this.prisma.userTokens.findUnique({
@@ -265,10 +278,14 @@ export class AuthService {
       storedToken.userId !== userId ||
       new Date() > storedToken.refreshExpiresAt
     ) {
-      throw new UnauthorizedException('The refresh token is invalid or expired');
+      throw new UnauthorizedException(
+        'The refresh token is invalid or expired',
+      );
     }
 
-    const positions = storedToken.user.positions.map((position) => position.name);
+    const positions = storedToken.user.positions.map(
+      (position) => position.name,
+    );
     const accessToken = await this.jwtService.signAsync(
       {
         sub: storedToken.user.id,
@@ -327,7 +344,7 @@ export class AuthService {
       where: { googleId: profile.id },
       include: {
         profile: true,
-        positions: true
+        positions: true,
       },
     });
 
@@ -337,7 +354,7 @@ export class AuthService {
         where: { email },
         include: {
           profile: true,
-          positions: true
+          positions: true,
         },
       });
 
@@ -348,7 +365,7 @@ export class AuthService {
           data: { googleId: profile.id },
           include: {
             profile: true,
-            positions: true
+            positions: true,
           },
         });
       } else {
@@ -368,14 +385,15 @@ export class AuthService {
           },
           include: {
             profile: true,
-            positions: true
+            positions: true,
           },
         });
       }
     }
 
     // Emit event to merge carts
-    const sessionId = (this.request.headers['x-anonymous-id'] || this.request.headers['x-session-id']) as string;
+    const sessionId = (this.request.headers['x-anonymous-id'] ||
+      this.request.headers['x-session-id']) as string;
     if (sessionId) {
       this.eventEmitter.emit('user.login', {
         userId: user.id,
@@ -409,7 +427,12 @@ export class AuthService {
     return token;
   }
 
-  private async generateTokens(userId: string, email: string, role: string, positions: string[]) {
+  private async generateTokens(
+    userId: string,
+    email: string,
+    role: string,
+    positions: string[],
+  ) {
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
         {
@@ -455,13 +478,13 @@ export class AuthService {
     const refreshExpiresAt = new Date();
     refreshExpiresAt.setTime(
       refreshExpiresAt.getTime() +
-      this.parseExpirationTime(refreshExpiresIn) * 1000,
+        this.parseExpirationTime(refreshExpiresIn) * 1000,
     );
 
     const accessExpiresAt = new Date();
     accessExpiresAt.setTime(
       accessExpiresAt.getTime() +
-      this.parseExpirationTime(accessExpiresIn) * 1000,
+        this.parseExpirationTime(accessExpiresIn) * 1000,
     );
 
     // Save refresh token

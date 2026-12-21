@@ -24,8 +24,13 @@ async function bootstrap() {
       }
 
       const normalizedOrigin = origin.toLowerCase();
-      const isLocalhost = normalizedOrigin.includes('localhost') || normalizedOrigin.includes('127.0.0.1') || normalizedOrigin.includes('myapp.local');
-      const isStaging = normalizedOrigin === 'https://staging-mkthub.vercel.app' || normalizedOrigin.endsWith('.onrender.com');
+      const isLocalhost =
+        normalizedOrigin.includes('localhost') ||
+        normalizedOrigin.includes('127.0.0.1') ||
+        normalizedOrigin.includes('myapp.local');
+      const isStaging =
+        normalizedOrigin === 'https://staging-mkthub.vercel.app' ||
+        normalizedOrigin.endsWith('.onrender.com');
 
       if (isLocalhost || isStaging) {
         callback(null, true);
@@ -35,8 +40,10 @@ async function bootstrap() {
     },
     credentials: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: 'Content-Type, Accept, Authorization, x-anonymous-id, x-session-id, x-storefront-vendor',
-    exposedHeaders: 'Authorization, x-anonymous-id, x-session-id, x-storefront-vendor',
+    allowedHeaders:
+      'Content-Type, Accept, Authorization, x-anonymous-id, x-session-id, x-storefront-vendor',
+    exposedHeaders:
+      'Authorization, x-anonymous-id, x-session-id, x-storefront-vendor',
   });
 
   // Global validation pipe

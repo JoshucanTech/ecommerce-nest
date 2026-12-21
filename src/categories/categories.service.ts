@@ -48,10 +48,7 @@ export class CategoriesService {
     const where: any = { isActive: true };
 
     if (vendorId) {
-      where.OR = [
-        { vendorId },
-        { products: { some: { vendorId } } },
-      ];
+      where.OR = [{ vendorId }, { products: { some: { vendorId } } }];
     } else if (vendorSlug) {
       where.OR = [
         { vendor: { slug: vendorSlug } },

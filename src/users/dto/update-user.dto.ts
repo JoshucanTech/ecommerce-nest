@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsEmail, IsBoolean, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEmail,
+  IsBoolean,
+  IsEnum,
+} from 'class-validator';
 import { UserRole, UserStatus } from '@prisma/client';
 
 export class UpdateUserDto {
@@ -92,7 +98,10 @@ export class UpdateUserDto {
   @IsString()
   team?: string;
 
-  @ApiPropertyOptional({ description: 'Minimum permission level required to manage this user', example: 5 })
+  @ApiPropertyOptional({
+    description: 'Minimum permission level required to manage this user',
+    example: 5,
+  })
   @IsOptional()
   permissionLevel?: number;
 
@@ -116,4 +125,3 @@ export class UpdateUserDto {
   @IsString()
   assignedRegion?: string;
 }
-

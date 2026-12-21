@@ -375,7 +375,7 @@ export class CouponsService {
       );
       if (!hasGlobal) {
         const allowedVendorIds = permissions.flatMap(
-          (p) => (p.scope as any)?.vendors || [],
+          (p) => p.scope?.vendors || [],
         );
         if (coupon.vendorId && !allowedVendorIds.includes(coupon.vendorId)) {
           throw new ForbiddenException('Access denied to this vendor coupon');
@@ -425,7 +425,9 @@ export class CouponsService {
 
     const now = new Date();
     const isActive =
-      data.isActive !== undefined ? data.isActive && endDate > now : endDate > now;
+      data.isActive !== undefined
+        ? data.isActive && endDate > now
+        : endDate > now;
 
     const created = await this.prisma.coupon.create({
       data: {
@@ -448,8 +450,12 @@ export class CouponsService {
   async update(id: string, user: any, data: UpdateCouponDto) {
     const coupon = await this.findOne(id, user);
 
-    const startDate = data.startDate ? new Date(data.startDate) : new Date(coupon.startDate);
-    const endDate = data.endDate ? new Date(data.endDate) : new Date(coupon.endDate);
+    const startDate = data.startDate
+      ? new Date(data.startDate)
+      : new Date(coupon.startDate);
+    const endDate = data.endDate
+      ? new Date(data.endDate)
+      : new Date(coupon.endDate);
 
     const now = new Date();
 
@@ -466,7 +472,12 @@ export class CouponsService {
         ...data,
         startDate: data.startDate ? startDate : undefined,
         endDate: data.endDate ? endDate : undefined,
-        isActive: data.isActive !== undefined ? data.isActive : (endDate <= now ? false : undefined),
+        isActive:
+          data.isActive !== undefined
+            ? data.isActive
+            : endDate <= now
+              ? false
+              : undefined,
       },
     });
 

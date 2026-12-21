@@ -36,12 +36,17 @@ export class RiderApplicationDocumentDto {
   ])
   type: string;
 
-  @ApiProperty({ description: 'Private authenticated verification document URL' })
+  @ApiProperty({
+    description: 'Private authenticated verification document URL',
+  })
   @IsString()
   @IsUrl({ require_protocol: true, require_tld: false })
-  @Matches(/\/api\/uploads\/rider-documents\/[a-f0-9]{32,64}\.(jpe?g|png|webp|pdf)$/i, {
-    message: 'Document URL must point to a private rider verification upload',
-  })
+  @Matches(
+    /\/api\/uploads\/rider-documents\/[a-f0-9]{32,64}\.(jpe?g|png|webp|pdf)$/i,
+    {
+      message: 'Document URL must point to a private rider verification upload',
+    },
+  )
   url: string;
 }
 
@@ -85,7 +90,9 @@ export class CreateRiderApplicationDto {
   @MaxLength(500)
   residentialAddress: string;
 
-  @ApiProperty({ description: 'Rider contact phone number in international format' })
+  @ApiProperty({
+    description: 'Rider contact phone number in international format',
+  })
   @IsString()
   @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/)
   contactPhone: string;
@@ -119,7 +126,10 @@ export class CreateRiderApplicationDto {
   @Type(() => RiderApplicationDocumentDto)
   documents?: RiderApplicationDocumentDto[];
 
-  @ApiPropertyOptional({ description: 'Accepted for legacy clients; authenticated user identity is authoritative.' })
+  @ApiPropertyOptional({
+    description:
+      'Accepted for legacy clients; authenticated user identity is authoritative.',
+  })
   @IsOptional()
   @IsString()
   userId?: string;
