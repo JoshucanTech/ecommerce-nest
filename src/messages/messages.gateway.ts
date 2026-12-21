@@ -17,6 +17,10 @@ import { CreateMessageDto } from './dto/create-message.dto';
 import { MessageReactionDto } from './dto/update-message.dto';
 import { InitiateCallDto, CallSignalDto, CallActionDto } from './dto/call.dto';
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'An unknown error occurred';
+}
+
 @WebSocketGateway({
   cors: {
     origin: process.env.FRONTEND_URL?.split(','),
@@ -25,20 +29,24 @@ import { InitiateCallDto, CallSignalDto, CallActionDto } from './dto/call.dto';
   namespace: '/messages',
 })
 export class MessagesGateway
-  implements OnGatewayConnection, OnGatewayDisconnect {
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
 
   private connectedUsers = new Map<string, string>(); // userId -> socketId
   private onlineUsers = new Map<string, { socketId: string; lastSeen: Date }>(); // userId -> status
   private activeTypers = new Map<string, Set<string>>(); // conversationId -> Set<userId>
-  private activeCalls = new Map<string, {
-    initiator: string;
-    recipient: string;
-    type: string;
-    status: 'calling' | 'active';
-    createdAt: Date
-  }>(); // conversationId -> call info
+  private activeCalls = new Map<
+    string,
+    {
+      initiator: string;
+      recipient: string;
+      type: string;
+      status: 'calling' | 'active';
+      createdAt: Date;
+    }
+  >(); // conversationId -> call info
 
   constructor(
     private messagesService: MessagesService,
@@ -49,7 +57,10 @@ export class MessagesGateway
     setInterval(() => {
       const now = new Date();
       this.activeCalls.forEach((call, conversationId) => {
-        if (call.status === 'calling' && (now.getTime() - call.createdAt.getTime()) > 45000) {
+        if (
+          call.status === 'calling' &&
+          now.getTime() - call.createdAt.getTime() > 45000
+        ) {
           this.server.to(`conversation:${conversationId}`).emit('call:ended', {
             conversationId,
             reason: 'no_answer',
@@ -78,7 +89,10 @@ export class MessagesGateway
 
       client.data.userId = userId;
       this.connectedUsers.set(userId, client.id);
-      this.onlineUsers.set(userId, { socketId: client.id, lastSeen: new Date() });
+      this.onlineUsers.set(userId, {
+        socketId: client.id,
+        lastSeen: new Date(),
+      });
 
       const conversations =
         await this.messagesService.getUserConversations(userId);
@@ -93,8 +107,8 @@ export class MessagesGateway
           timestamp: new Date().toISOString(),
         });
       });
-    } catch (error) {
-      console.error('WebSocket connection error:', error.message);
+    } catch (error: unknown) {
+      console.error('WebSocket connection error:', getErrorMessage(error));
       client.disconnect();
     }
   }
@@ -148,8 +162,8 @@ export class MessagesGateway
       // Emission is handled by event listener 'message.created'
 
       return { success: true, message };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -176,8 +190,8 @@ export class MessagesGateway
       }
 
       return { success: true, result };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -199,8 +213,8 @@ export class MessagesGateway
         userId,
         conversationId: data.conversationId,
       });
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -222,8 +236,8 @@ export class MessagesGateway
         userId,
         conversationId: data.conversationId,
       });
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -245,8 +259,8 @@ export class MessagesGateway
 
       client.join(`conversation:${data.conversationId}`);
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -277,15 +291,17 @@ export class MessagesGateway
 
       await this.messagesService.markAsRead(userId, data.conversationId);
 
-      this.server.to(`conversation:${data.conversationId}`).emit('message:read', {
-        readerId: userId,
-        conversationId: data.conversationId,
-        readAt: new Date().toISOString(),
-      });
+      this.server
+        .to(`conversation:${data.conversationId}`)
+        .emit('message:read', {
+          readerId: userId,
+          conversationId: data.conversationId,
+          readAt: new Date().toISOString(),
+        });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
   @OnEvent('message.created')
@@ -296,15 +312,21 @@ export class MessagesGateway
   }
 
   @OnEvent('message.delivered')
-  async handleMessageDelivered(data: { messageId: string, conversationId: string, recipientId: string }) {
+  async handleMessageDelivered(data: {
+    messageId: string;
+    conversationId: string;
+    recipientId: string;
+  }) {
     const isOnline = this.onlineUsers.get(data.recipientId)?.socketId;
     if (isOnline) {
       await this.messagesService.markAsDelivered(data.messageId);
-      this.server.to(`conversation:${data.conversationId}`).emit('message:delivered', {
-        messageId: data.messageId,
-        conversationId: data.conversationId,
-        deliveredAt: new Date().toISOString(),
-      });
+      this.server
+        .to(`conversation:${data.conversationId}`)
+        .emit('message:delivered', {
+          messageId: data.messageId,
+          conversationId: data.conversationId,
+          deliveredAt: new Date().toISOString(),
+        });
     }
   }
 
@@ -373,8 +395,8 @@ export class MessagesGateway
       });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -392,14 +414,16 @@ export class MessagesGateway
         this.activeCalls.set(data.conversationId, call);
       }
 
-      this.server.to(`conversation:${data.conversationId}`).emit('call:accepted', {
-        conversationId: data.conversationId,
-        acceptedBy: userId,
-      });
+      this.server
+        .to(`conversation:${data.conversationId}`)
+        .emit('call:accepted', {
+          conversationId: data.conversationId,
+          acceptedBy: userId,
+        });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -415,15 +439,17 @@ export class MessagesGateway
       this.activeCalls.delete(data.conversationId);
 
       // Notify the initiator specifically or the room
-      this.server.to(`conversation:${data.conversationId}`).emit('call:rejected', {
-        conversationId: data.conversationId,
-        rejectedBy: userId,
-        reason: data.reason || 'Call rejected',
-      });
+      this.server
+        .to(`conversation:${data.conversationId}`)
+        .emit('call:rejected', {
+          conversationId: data.conversationId,
+          rejectedBy: userId,
+          reason: data.reason || 'Call rejected',
+        });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -443,8 +469,8 @@ export class MessagesGateway
       });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 
@@ -464,8 +490,8 @@ export class MessagesGateway
       });
 
       return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
+    } catch (error: unknown) {
+      return { success: false, error: getErrorMessage(error) };
     }
   }
 

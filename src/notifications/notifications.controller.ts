@@ -92,6 +92,13 @@ export class NotificationsController {
     return this.notificationsService.findOne(id, user.id);
   }
 
+  @Patch('mark-all-read')
+  @ApiOperation({ summary: 'Mark all notifications as read' })
+  @ApiResponse({ status: 200, description: 'Notifications marked as read' })
+  markAllRead(@CurrentUser() user) {
+    return this.notificationsService.markAllRead(user.id);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: 'Update notification' })
   @ApiResponse({
@@ -106,13 +113,6 @@ export class NotificationsController {
     @CurrentUser() user,
   ) {
     return this.notificationsService.update(id, updateNotificationDto, user.id);
-  }
-
-  @Patch('mark-all-read')
-  @ApiOperation({ summary: 'Mark all notifications as read' })
-  @ApiResponse({ status: 200, description: 'Notifications marked as read' })
-  markAllRead(@CurrentUser() user) {
-    return this.notificationsService.markAllRead(user.id);
   }
 
   @Delete(':id')

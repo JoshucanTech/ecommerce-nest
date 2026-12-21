@@ -17,7 +17,7 @@ export class MessagesService {
   constructor(
     private prisma: PrismaService,
     private eventEmitter: EventEmitter2,
-  ) { }
+  ) {}
 
   async createConversation(
     userId: string,
@@ -107,6 +107,23 @@ export class MessagesService {
     });
   }
 
+  async getUnreadCount(userId: string) {
+    const conversations = await this.prisma.conversation.findMany({
+      where: { participants: { has: userId } },
+      select: { id: true },
+    });
+
+    const count = await this.prisma.message.count({
+      where: {
+        conversationId: { in: conversations.map(({ id }) => id) },
+        senderId: { not: userId },
+        isRead: false,
+      },
+    });
+
+    return { count };
+  }
+
   async getConversationMessages(
     userId: string,
     conversationId: string,
@@ -172,8 +189,8 @@ export class MessagesService {
           },
           reactions: true,
           conversation: {
-            select: { id: true, participants: true }
-          }
+            select: { id: true, participants: true },
+          },
         },
       });
 
@@ -193,12 +210,14 @@ export class MessagesService {
     });
 
     // Handle delivery status if recipient is online (simplified for 1:1)
-    const otherParticipant = (message as any).conversation.participants.find((p: string) => p !== userId);
+    const otherParticipant = (message as any).conversation.participants.find(
+      (p: string) => p !== userId,
+    );
     if (otherParticipant) {
       this.eventEmitter.emit('message.delivered', {
         messageId: message.id,
         conversationId: message.conversationId,
-        recipientId: otherParticipant
+        recipientId: otherParticipant,
       });
     }
 
@@ -210,7 +229,7 @@ export class MessagesService {
       where: { id: messageId },
       data: {
         isDelivered: true,
-        deliveredAt: new Date()
+        deliveredAt: new Date(),
       } as any,
     });
   }

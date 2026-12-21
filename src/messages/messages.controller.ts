@@ -57,6 +57,13 @@ export class MessagesController {
     return this.messagesService.getUserConversations(req.user.id);
   }
 
+  @Get('unread-count')
+  @ApiOperation({ summary: 'Get the current user unread message count' })
+  @ApiResponse({ status: 200, description: 'Unread message count retrieved' })
+  async getUnreadCount(@Request() req) {
+    return this.messagesService.getUnreadCount(req.user.id);
+  }
+
   @Get('conversations/:id/messages')
   @ApiOperation({ summary: 'Get conversation messages' })
   @ApiResponse({ status: 200, description: 'Messages retrieved successfully' })
