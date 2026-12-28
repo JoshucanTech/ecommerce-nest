@@ -7,6 +7,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { IS_SESSION_KEY } from '../decorators/session-id.decorator';
+import type { AuthenticatedUser } from '../types/authenticated-user.type';
 
 // @Injectable()
 // export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -114,10 +115,19 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     return super.canActivate(context);
   }
 
-  handleRequest(err, user, info) {
-    if (err || !user) {
-      throw err || new UnauthorizedException('Invalid token or token expired');
-    }
+  handleRequest<TUser = AuthenticatedUser>(
+    err: unknown,
+    user: TUser | null | undefined,
+    _info: unknown,
+    _context: ExecutionContext,
+    _status?: number,
+  ): TUser {
+    void _info;
+    void _context;
+    void _status;
+    if (err instanceof Error) throw err;
+    if (err || !user)
+      throw new UnauthorizedException('Invalid token or token expired');
     return user;
   }
 }

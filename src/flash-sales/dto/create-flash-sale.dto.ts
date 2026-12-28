@@ -19,13 +19,13 @@ class FlashSaleItemDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  productId: string;
+  productId!: string;
 
   @ApiProperty({ description: 'Discount percentage', example: 25 })
   @IsNumber()
   @Min(1)
   @Max(99)
-  discountPercentage: number;
+  discountPercentage!: number;
 
   @ApiProperty({
     description: 'Available quantity for flash sale',
@@ -33,13 +33,13 @@ class FlashSaleItemDto {
   })
   @IsNumber()
   @Min(1)
-  quantity: number;
+  quantity!: number;
 }
 
 export class CreateFlashSaleDto {
   @ApiProperty({ description: 'Flash sale name', example: 'Summer Clearance' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({
     description: 'Flash sale description',
@@ -54,14 +54,14 @@ export class CreateFlashSaleDto {
     example: '2023-07-01T00:00:00Z',
   })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({
     description: 'End date and time',
     example: '2023-07-07T23:59:59Z',
   })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 
   @ApiPropertyOptional({
     description: 'Whether the flash sale is active',
@@ -75,5 +75,5 @@ export class CreateFlashSaleDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => FlashSaleItemDto)
-  items: FlashSaleItemDto[];
+  items!: FlashSaleItemDto[];
 }

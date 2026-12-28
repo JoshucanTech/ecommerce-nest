@@ -12,20 +12,18 @@ import { PermissionAction, PermissionResource } from '@prisma/client';
 export class CreatePermissionDto {
   @ApiProperty({ description: 'Unique permission name', example: 'view_users' })
   @IsString()
-  name: string;
-
-  @ApiPropertyOptional({ description: 'Permission description' })
+  name!: string;
   @IsString()
   @IsOptional()
   description?: string;
 
   @ApiProperty({ enum: PermissionAction, description: 'Permission action' })
   @IsEnum(PermissionAction)
-  action: PermissionAction;
+  action!: PermissionAction;
 
   @ApiProperty({ enum: PermissionResource, description: 'Resource type' })
   @IsEnum(PermissionResource)
-  resource: PermissionResource;
+  resource!: PermissionResource;
 
   @ApiPropertyOptional({
     description: 'Scope configuration (JSON)',

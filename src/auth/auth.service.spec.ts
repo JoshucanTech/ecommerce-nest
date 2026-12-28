@@ -64,7 +64,7 @@ describe('AuthService', () => {
         },
         {
           provide: REQUEST,
-          useValue: { headers: {} },
+          useValue: { headers: {}, get: jest.fn().mockReturnValue(undefined) },
         },
       ],
     }).compile();

@@ -427,7 +427,11 @@ export class VendorsService {
       }
     }
 
-    const { documents, ...applicationData } = updateVendorApplicationDto;
+    const {
+      documents,
+      businessAddress,
+      ...applicationData
+    } = updateVendorApplicationDto;
     return this.prisma.vendorApplication.update({
       where: { id },
       data: {
@@ -437,18 +441,22 @@ export class VendorsService {
               documents: documents.map(({ type, url }) => ({ type, url })),
             }
           : {}),
-        businessAddress: {
-          update: {
-            where: { id: vendorAddress.id },
-            data: {
-              street: updateVendorApplicationDto.businessAddress.street,
-              city: updateVendorApplicationDto.businessAddress.city,
-              country: updateVendorApplicationDto.businessAddress.country,
-              postalCode: updateVendorApplicationDto.businessAddress.postalCode,
-              state: updateVendorApplicationDto.businessAddress.state,
-            },
-          },
-        },
+        ...(vendorAddress && businessAddress
+          ? {
+              businessAddress: {
+                update: {
+                  where: { id: vendorAddress.id },
+                  data: {
+                    street: businessAddress.street,
+                    city: businessAddress.city,
+                    country: businessAddress.country,
+                    postalCode: businessAddress.postalCode,
+                    state: businessAddress.state,
+                  },
+                },
+              },
+            }
+          : {}),
       },
     });
   }

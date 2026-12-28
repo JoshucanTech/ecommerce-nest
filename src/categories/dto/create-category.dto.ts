@@ -5,14 +5,14 @@ export class CreateCategoryDto {
   @ApiProperty({ description: 'Category name', example: 'Electronics' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({
     description: 'Category description',
     example: 'Electronic devices and accessories',
   })
-  @IsOptional()
   @IsString()
+  @IsOptional()
   description?: string;
 
   @ApiPropertyOptional({

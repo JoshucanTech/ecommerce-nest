@@ -23,6 +23,9 @@ import {
   CreateConversationDto,
 } from './dto/create-message.dto';
 import { UpdateMessageDto, MessageReactionDto } from './dto/update-message.dto';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
+
+type AuthenticatedRequest = { user: AuthenticatedUser };
 
 @ApiTags('Messages')
 @ApiBearerAuth()
@@ -38,7 +41,7 @@ export class MessagesController {
     description: 'Conversation created successfully',
   })
   async createConversation(
-    @Request() req,
+    @Request() req: AuthenticatedRequest,
     @Body() createConversationDto: CreateConversationDto,
   ) {
     return this.messagesService.createConversation(
@@ -53,14 +56,14 @@ export class MessagesController {
     status: 200,
     description: 'Conversations retrieved successfully',
   })
-  async getUserConversations(@Request() req) {
+  async getUserConversations(@Request() req: AuthenticatedRequest) {
     return this.messagesService.getUserConversations(req.user.id);
   }
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Get the current user unread message count' })
   @ApiResponse({ status: 200, description: 'Unread message count retrieved' })
-  async getUnreadCount(@Request() req) {
+  async getUnreadCount(@Request() req: AuthenticatedRequest) {
     return this.messagesService.getUnreadCount(req.user.id);
   }
 
@@ -68,7 +71,7 @@ export class MessagesController {
   @ApiOperation({ summary: 'Get conversation messages' })
   @ApiResponse({ status: 200, description: 'Messages retrieved successfully' })
   async getConversationMessages(
-    @Request() req,
+    @Request() req: AuthenticatedRequest,
     @Param('id') conversationId: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
@@ -87,7 +90,10 @@ export class MessagesController {
   @Post()
   @ApiOperation({ summary: 'Send a message' })
   @ApiResponse({ status: 201, description: 'Message sent successfully' })
-  async createMessage(@Request() req, @Body() dto: CreateMessageDto) {
+  async createMessage(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CreateMessageDto,
+  ) {
     return this.messagesService.createMessage(req.user.id, dto);
   }
 
@@ -95,7 +101,7 @@ export class MessagesController {
   @ApiOperation({ summary: 'Update a message' })
   @ApiResponse({ status: 200, description: 'Message updated successfully' })
   async updateMessage(
-    @Request() req,
+    @Request() req: AuthenticatedRequest,
     @Param('id') messageId: string,
     @Body() dto: UpdateMessageDto,
   ) {
@@ -105,21 +111,30 @@ export class MessagesController {
   @Post('reactions')
   @ApiOperation({ summary: 'Toggle message reaction' })
   @ApiResponse({ status: 200, description: 'Reaction toggled successfully' })
-  async toggleReaction(@Request() req, @Body() dto: MessageReactionDto) {
+  async toggleReaction(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: MessageReactionDto,
+  ) {
     return this.messagesService.toggleReaction(req.user.id, dto);
   }
 
   @Put('conversations/:id/read')
   @ApiOperation({ summary: 'Mark conversation as read' })
   @ApiResponse({ status: 200, description: 'Messages marked as read' })
-  async markAsRead(@Request() req, @Param('id') conversationId: string) {
+  async markAsRead(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') conversationId: string,
+  ) {
     return this.messagesService.markAsRead(req.user.id, conversationId);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a message' })
   @ApiResponse({ status: 200, description: 'Message deleted successfully' })
-  async deleteMessage(@Request() req, @Param('id') messageId: string) {
+  async deleteMessage(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') messageId: string,
+  ) {
     return this.messagesService.deleteMessage(req.user.id, messageId);
   }
 }

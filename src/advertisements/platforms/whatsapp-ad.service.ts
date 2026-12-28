@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { logPlatformError } from './ad-error.util';
 
 @Injectable()
 export class WhatsappAdService {
@@ -58,10 +59,7 @@ export class WhatsappAdService {
         status: 'ACTIVE',
       };
     } catch (error) {
-      this.logger.error(
-        `Error creating WhatsApp ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error creating WhatsApp ad', error);
       throw error;
     }
   }
@@ -109,10 +107,7 @@ export class WhatsappAdService {
         status: adData.status || platformRef.status,
       };
     } catch (error) {
-      this.logger.error(
-        `Error updating WhatsApp ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error updating WhatsApp ad', error);
       throw error;
     }
   }
@@ -159,10 +154,7 @@ export class WhatsappAdService {
         status: 'DELETED',
       };
     } catch (error) {
-      this.logger.error(
-        `Error deleting WhatsApp ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error deleting WhatsApp ad', error);
       throw error;
     }
   }
@@ -224,10 +216,7 @@ export class WhatsappAdService {
         },
       };
     } catch (error) {
-      this.logger.error(
-        `Error getting WhatsApp ad stats: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error getting WhatsApp ad stats', error);
       throw error;
     }
   }
@@ -308,10 +297,7 @@ export class WhatsappAdService {
         stats: stats.stats,
       };
     } catch (error) {
-      this.logger.error(
-        `Error syncing WhatsApp ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error syncing WhatsApp ad', error);
       throw error;
     }
   }

@@ -29,6 +29,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('riders')
 @Controller('riders')
@@ -142,7 +143,7 @@ export class RidersController {
   })
   apply(
     @Body() createRiderApplicationDto: CreateRiderApplicationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.ridersService.apply(createRiderApplicationDto, user.id);
   }
@@ -285,7 +286,7 @@ export class RidersController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Application not found' })
-  getMyApplication(@CurrentUser() user) {
+  getMyApplication(@CurrentUser() user: AuthenticatedUser) {
     return this.ridersService.getApplicationByUserId(user.id);
   }
 
@@ -295,7 +296,7 @@ export class RidersController {
   @ApiOperation({ summary: 'Update a rider application returned for changes' })
   updateMyApplication(
     @Body() dto: CreateRiderApplicationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.ridersService.updateMyApplication(user.id, dto);
   }
@@ -308,7 +309,7 @@ export class RidersController {
     status: 200,
     description: 'Return current user rider profile.',
   })
-  getMyProfile(@CurrentUser() user) {
+  getMyProfile(@CurrentUser() user: AuthenticatedUser) {
     return this.ridersService.getRiderByUserId(user.id);
   }
 
@@ -318,7 +319,7 @@ export class RidersController {
   @ApiOperation({ summary: 'Get current user rider earnings' })
   @ApiResponse({ status: 200, description: 'Returns the rider earnings' })
   getEarnings(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
@@ -334,7 +335,7 @@ export class RidersController {
   @ApiOperation({ summary: 'Get current user rider payouts' })
   @ApiResponse({ status: 200, description: 'Returns the rider payouts' })
   getPayouts(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
@@ -349,7 +350,7 @@ export class RidersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user rider earnings stats' })
   @ApiResponse({ status: 200, description: 'Returns the rider earnings stats' })
-  getEarningsStats(@CurrentUser() user) {
+  getEarningsStats(@CurrentUser() user: AuthenticatedUser) {
     return this.ridersService.getEarningsStats(user.id);
   }
 
@@ -562,9 +563,9 @@ export class RidersController {
   })
   @ApiResponse({ status: 404, description: 'Rider not found' })
   updateProfile(
-    @CurrentUser() user,
-    @Body() updateRiderDto: UpdateRiderDto,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('userId') userId?: string,
+    @Body() updateRiderDto: UpdateRiderDto = {} as UpdateRiderDto,
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.ridersService.updateProfile(targetUserId, updateRiderDto);
@@ -589,9 +590,9 @@ export class RidersController {
   })
   @ApiResponse({ status: 404, description: 'Rider not found' })
   updateLocation(
-    @CurrentUser() user,
-    @Body() updateLocationDto: UpdateLocationDto,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('userId') userId?: string,
+    @Body() updateLocationDto: UpdateLocationDto = { currentLatitude: 0, currentLongitude: 0 },
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.ridersService.updateLocation(
@@ -622,9 +623,9 @@ export class RidersController {
   })
   @ApiResponse({ status: 404, description: 'Rider not found' })
   toggleAvailability(
-    @CurrentUser() user,
-    @Body() body: { isAvailable: boolean },
+    @CurrentUser() user: AuthenticatedUser,
     @Query('userId') userId?: string,
+    @Body() body: { isAvailable: boolean } = { isAvailable: false },
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.ridersService.toggleAvailability(

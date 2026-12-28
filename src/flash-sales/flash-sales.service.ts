@@ -69,6 +69,11 @@ export class FlashSalesService {
     // Check inventory
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);
+      if (!product) {
+        throw new BadRequestException(
+          `Product ${item.productId} does not exist or does not belong to this vendor`,
+        );
+      }
       if (!product.inventory || product.inventory.quantity < item.quantity) {
         throw new BadRequestException(
           `Product ${product.name} has insufficient inventory`,
@@ -261,7 +266,9 @@ export class FlashSalesService {
             id: `virtual-item-${product.id}`,
             productId: product.id,
             discountPercentage: Math.round(
-              ((product.price - product.discountPrice) / product.price) * 100,
+              ((product.price - (product.discountPrice ?? product.price)) /
+                product.price) *
+                100,
             ),
             product: {
               id: product.id,
@@ -467,6 +474,11 @@ export class FlashSalesService {
       // Check inventory
       for (const item of items) {
         const product = products.find((p) => p.id === item.productId);
+        if (!product) {
+          throw new BadRequestException(
+            `Product ${item.productId} does not exist or does not belong to this vendor`,
+          );
+        }
         if (!product.inventory || product.inventory.quantity < item.quantity) {
           throw new BadRequestException(
             `Product ${product.name} has insufficient inventory`,

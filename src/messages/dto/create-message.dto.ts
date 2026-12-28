@@ -3,10 +3,10 @@ import { MessageType } from '@prisma/client';
 
 export class CreateMessageDto {
   @IsString()
-  conversationId: string;
+  conversationId!: string;
 
   @IsString()
-  content: string;
+  content!: string;
 
   @IsEnum(MessageType)
   @IsOptional()
@@ -24,7 +24,7 @@ export class CreateMessageDto {
 export class CreateConversationDto {
   @IsArray()
   @IsString({ each: true })
-  participants: string[];
+  participants!: string[];
 
   @IsString()
   @IsOptional()

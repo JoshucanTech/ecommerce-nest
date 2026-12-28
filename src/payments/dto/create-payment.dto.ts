@@ -19,7 +19,7 @@ export class CreatePaymentDto {
   })
   @IsString()
   @IsNotEmpty()
-  entityId: string; // Could be orderId, riderId, etc.
+  entityId!: string; // Could be orderId, riderId, etc.
 
   @ApiProperty({
     description: 'Payment type',
@@ -28,7 +28,7 @@ export class CreatePaymentDto {
   })
   @IsEnum(PaymentType)
   @IsNotEmpty()
-  paymentType: PaymentType; // e.g., 'ORDER', 'RIDER_PAYMENT', 'FEATURE_PAYMENT'
+  paymentType!: PaymentType; // e.g., 'ORDER', 'RIDER_PAYMENT', 'FEATURE_PAYMENT'
 
   @ApiProperty({
     description: 'Payment method',
@@ -37,12 +37,12 @@ export class CreatePaymentDto {
   })
   @IsEnum(PaymentMethod)
   @IsNotEmpty()
-  method: PaymentMethod;
+  method!: PaymentMethod;
 
   @ApiProperty({ description: 'Amount to be paid', example: 199.99 })
   @IsNumber()
   @IsNotEmpty()
-  amount: number;
+  amount!: number;
 
   @ApiProperty({
     description: 'Transaction reference from payment provider',
@@ -74,7 +74,7 @@ export class CreateOrderPaymentDto extends CreatePaymentDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  orderId: string;
+  orderId!: string;
 }
 
 // DTO for rider payments (extends CreatePaymentDto)
@@ -84,12 +84,12 @@ export class CreateRiderPaymentDto extends CreatePaymentDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  riderId: string;
+  riderId!: string;
 }
 
 // DTO for feature payments (extends CreatePaymentDto)
 export class CreateFeaturePaymentDto extends CreatePaymentDto {
   @ApiProperty({ description: 'Feature ID', example: 'feature-123' })
   @IsString()
-  featureId: string;
+  featureId!: string;
 }

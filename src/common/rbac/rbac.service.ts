@@ -11,6 +11,23 @@ import {
   PermissionScope,
 } from './rbac.types';
 
+const defaultUserFields: Required<
+  NonNullable<RbacFilterOptions['userFields']>
+> = {
+  city: 'city',
+  state: 'state',
+  country: 'country',
+  region: 'region',
+  department: 'department',
+  team: 'team',
+};
+
+function resolveUserFields(
+  userFields: RbacFilterOptions['userFields'],
+): Required<NonNullable<RbacFilterOptions['userFields']>> {
+  return { ...defaultUserFields, ...userFields };
+}
+
 @Injectable()
 export class RbacService {
   /**
@@ -55,15 +72,8 @@ export class RbacService {
       includeOrganization = false,
       includeLevel = false,
       addressField,
-      userFields = {
-        city: 'city',
-        state: 'state',
-        country: 'country',
-        region: 'region',
-        department: 'department',
-        team: 'team',
-      },
     } = options;
+    const userFields = resolveUserFields(options.userFields);
 
     const permissions = user.positions.flatMap((p) =>
       p.positionPermissions.map((pp) => pp.permission),
@@ -125,15 +135,8 @@ export class RbacService {
       includeLocation = true,
       includeOrganization = false,
       addressField,
-      userFields = {
-        city: 'city',
-        state: 'state',
-        country: 'country',
-        region: 'region',
-        department: 'department',
-        team: 'team',
-      },
     } = options;
+    const userFields = resolveUserFields(options.userFields);
 
     if (!user.subAdminProfile) {
       return null;
@@ -312,15 +315,8 @@ export class RbacService {
       includeOrganization = false,
       includeLevel = false,
       addressField,
-      userFields = {
-        city: 'city',
-        state: 'state',
-        country: 'country',
-        region: 'region',
-        department: 'department',
-        team: 'team',
-      },
     } = options;
+    const userFields = resolveUserFields(options.userFields);
 
     const hasGlobalPermission = permissions.some((p) => !p.scope);
     if (hasGlobalPermission) {

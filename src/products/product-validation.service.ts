@@ -1,11 +1,27 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+type ProductWithPricing = Prisma.ProductGetPayload<{
+  include: {
+    ProductVariant: true;
+    flashSaleItems: {
+      include: {
+        flashSale: {
+          select: { isActive: true; startDate: true; endDate: true };
+        };
+      };
+    };
+  };
+}>;
 
 @Injectable()
 export class ProductValidationService {
   constructor(private prisma: PrismaService) {}
 
-  async validateProductsAndInventory(items: any[]) {
+  async validateProductsAndInventory(
+    items: Array<{ productId: string; quantity: number; variantId?: string }>,
+  ) {
     const productIds = items.map((item) => item.productId);
     const products = await this.prisma.product.findMany({
       where: {
@@ -40,6 +56,9 @@ export class ProductValidationService {
     const validationErrors = [];
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);
+      if (!product) {
+        throw new BadRequestException(`Product ${item.productId} was not found`);
+      }
 
       // If variant is specified, check variant inventory
       if (item.variantId) {
@@ -67,7 +86,10 @@ export class ProductValidationService {
     return { products, validationErrors };
   }
 
-  calculateProductPrice(product: any, variantId?: string): number {
+  calculateProductPrice(
+    product: ProductWithPricing,
+    variantId?: string,
+  ): number {
     let unitPrice;
     if (variantId) {
       const variants = product.ProductVariant || [];

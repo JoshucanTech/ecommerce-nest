@@ -13,7 +13,7 @@ export class CreateNotificationDto {
   @ApiProperty({ description: 'User ID to send notification to' })
   @IsUUID()
   @IsNotEmpty()
-  userId: string;
+  userId!: string;
 
   @ApiProperty({
     description: 'Notification title',
@@ -21,7 +21,7 @@ export class CreateNotificationDto {
   })
   @IsString()
   @IsNotEmpty()
-  title: string;
+  title!: string;
 
   @ApiProperty({
     description: 'Notification message',
@@ -29,7 +29,7 @@ export class CreateNotificationDto {
   })
   @IsString()
   @IsNotEmpty()
-  message: string;
+  message!: string;
 
   @ApiProperty({
     description: 'Notification type',
@@ -38,7 +38,7 @@ export class CreateNotificationDto {
   })
   @IsEnum(NotificationType)
   @IsNotEmpty()
-  type: NotificationType;
+  type!: NotificationType;
 
   @ApiProperty({
     description: 'Related entity ID (order, product, etc.)',

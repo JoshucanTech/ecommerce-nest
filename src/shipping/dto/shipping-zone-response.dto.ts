@@ -6,16 +6,14 @@ export class ShippingZoneResponseDto {
     example: '550e8400-e29b-41d4-a716-446655440000',
     description: 'Unique identifier for the shipping zone',
   })
-  id: string;
+  id!: string;
 
   @ApiProperty({
-    example: 'US',
     description: 'ISO 2-letter country code',
   })
-  country: string;
+  country!: string;
 
   @ApiProperty({
-    example: 'California',
     description: 'Region/state within the country',
     required: false,
   })
@@ -32,15 +30,15 @@ export class ShippingZoneResponseDto {
     example: '550e8400-e29b-41d4-a716-446655440000',
     description: 'ID of the associated shipping method',
   })
-  shippingId: string;
+  shippingId!: string;
 
   @ApiProperty({
     description: 'Date when the shipping zone was created',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty({
     description: 'Date when the shipping zone was last updated',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 }

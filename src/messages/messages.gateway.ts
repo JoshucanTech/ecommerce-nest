@@ -32,7 +32,7 @@ export class MessagesGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   private connectedUsers = new Map<string, string>(); // userId -> socketId
   private onlineUsers = new Map<string, { socketId: string; lastSeen: Date }>(); // userId -> status
@@ -207,7 +207,7 @@ export class MessagesGateway
       if (!this.activeTypers.has(data.conversationId)) {
         this.activeTypers.set(data.conversationId, new Set());
       }
-      this.activeTypers.get(data.conversationId).add(userId);
+      this.activeTypers.get(data.conversationId)?.add(userId);
 
       client.to(`conversation:${data.conversationId}`).emit('typing:start', {
         userId,
@@ -331,7 +331,10 @@ export class MessagesGateway
   }
 
   @OnEvent('conversation.created')
-  handleConversationCreated(conversation: any) {
+  handleConversationCreated(conversation: {
+    id: string;
+    participants: string[];
+  }) {
     // Notify participants about the new conversation
     conversation.participants.forEach((participantId) => {
       // If user is connected, join them to the room
@@ -370,7 +373,14 @@ export class MessagesGateway
         where: { id: data.conversationId },
       });
 
+      if (!conversation) {
+        return { success: false, error: 'Conversation not found' };
+      }
+
       const recipient = conversation.participants.find((p) => p !== userId);
+      if (!recipient) {
+        return { success: false, error: 'No recipient found' };
+      }
 
       // Check if recipient is online
       const recipientSocketId = this.connectedUsers.get(recipient);

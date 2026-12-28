@@ -1,6 +1,26 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { logPlatformError } from './ad-error.util';
+
+type AdPriority = 'HIGH' | 'NORMAL' | 'LOW';
+
+const priorityValues: Record<AdPriority, number> = {
+  HIGH: 3,
+  NORMAL: 2,
+  LOW: 1,
+};
+
+function getAdPriority(metadata: unknown): AdPriority {
+  if (typeof metadata !== 'object' || metadata === null) {
+    return 'NORMAL';
+  }
+
+  const priority = (metadata as Record<string, unknown>).priority;
+  return priority === 'HIGH' || priority === 'NORMAL' || priority === 'LOW'
+    ? priority
+    : 'NORMAL';
+}
 
 @Injectable()
 export class InAppAdService {
@@ -55,10 +75,7 @@ export class InAppAdService {
         status: 'ACTIVE',
       };
     } catch (error) {
-      this.logger.error(
-        `Error creating In-App ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error creating In-App ad', error);
       throw error;
     }
   }
@@ -103,10 +120,7 @@ export class InAppAdService {
         status: adData.status || platformRef.status,
       };
     } catch (error) {
-      this.logger.error(
-        `Error updating In-App ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error updating In-App ad', error);
       throw error;
     }
   }
@@ -150,10 +164,7 @@ export class InAppAdService {
         status: 'DELETED',
       };
     } catch (error) {
-      this.logger.error(
-        `Error deleting In-App ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error deleting In-App ad', error);
       throw error;
     }
   }
@@ -260,10 +271,7 @@ export class InAppAdService {
         },
       };
     } catch (error) {
-      this.logger.error(
-        `Error getting In-App ad stats: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error getting In-App ad stats', error);
       throw error;
     }
   }
@@ -327,7 +335,8 @@ export class InAppAdService {
 
             // Check gender targeting
             if (targeting.genders && targeting.genders.length > 0) {
-              if (!targeting.genders.includes(user.profile?.gender)) {
+              const userGender = user.profile?.gender;
+              if (!userGender || !targeting.genders.includes(userGender)) {
                 return false;
               }
             }
@@ -363,16 +372,10 @@ export class InAppAdService {
 
       // Sort by priority
       relevantAds.sort((a, b) => {
-        const aPriority = (a.metadata as any).priority || 'NORMAL';
-        const bPriority = (b.metadata as any).priority || 'NORMAL';
-
-        const priorityValues = {
-          HIGH: 3,
-          NORMAL: 2,
-          LOW: 1,
-        };
-
-        return priorityValues[bPriority] - priorityValues[aPriority];
+        return (
+          priorityValues[getAdPriority(b.metadata)] -
+          priorityValues[getAdPriority(a.metadata)]
+        );
       });
 
       // Return the top ads based on limit
@@ -387,10 +390,7 @@ export class InAppAdService {
         position: (ref.metadata as any).position,
       }));
     } catch (error) {
-      this.logger.error(
-        `Error getting relevant In-App ads: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error getting relevant In-App ads', error);
       throw error;
     }
   }
@@ -460,15 +460,12 @@ export class InAppAdService {
         stats: stats.stats,
       };
     } catch (error) {
-      this.logger.error(
-        `Error syncing In-App ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error syncing In-App ad', error);
       throw error;
     }
   }
 
-  private calculateAge(dateOfBirth: Date | undefined): number {
+  private calculateAge(dateOfBirth: Date | null | undefined): number {
     if (!dateOfBirth) return 0;
 
     const today = new Date();

@@ -17,26 +17,26 @@ export enum CallStatus {
 export class InitiateCallDto {
   @IsString()
   @IsNotEmpty()
-  conversationId: string;
+  conversationId!: string;
 
   @IsEnum(CallType)
   @IsNotEmpty()
-  callType: CallType;
+  callType!: CallType;
 }
 
 export class CallSignalDto {
   @IsString()
   @IsNotEmpty()
-  conversationId: string;
+  conversationId!: string;
 
   @IsNotEmpty()
-  signal: any; // WebRTC offer, answer, or ICE candidate
+  signal: unknown;
 }
 
 export class CallActionDto {
   @IsString()
   @IsNotEmpty()
-  conversationId: string;
+  conversationId!: string;
 
   @IsString()
   @IsOptional()

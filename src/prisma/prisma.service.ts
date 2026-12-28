@@ -42,7 +42,16 @@ export class PrismaService
 
     return Promise.all(
       models.map((modelKey) => {
-        return this[modelKey].deleteMany();
+        const model = (this as unknown as Record<string, unknown>)[modelKey as string];
+        if (
+          typeof model === 'object' &&
+          model !== null &&
+          'deleteMany' in model &&
+          typeof (model as Record<string, unknown>).deleteMany === 'function'
+        ) {
+          return (model as { deleteMany: () => Promise<unknown> }).deleteMany();
+        }
+        return Promise.resolve();
       }),
     );
   }

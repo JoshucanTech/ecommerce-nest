@@ -9,5 +9,5 @@ export class RequestRiderApplicationInfoDto {
   @IsString()
   @MinLength(3)
   @MaxLength(1000)
-  notes: string;
+  notes!: string;
 }

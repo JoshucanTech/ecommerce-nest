@@ -8,5 +8,5 @@ export class ApplyPromoDto {
   })
   @IsString()
   @IsNotEmpty()
-  code: string;
+  code!: string;
 }

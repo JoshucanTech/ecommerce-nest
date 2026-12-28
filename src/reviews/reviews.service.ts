@@ -126,10 +126,12 @@ export class ReviewsService {
     `;
 
     // Calculate average rating
+    const ratings = reviews
+      .map((review) => review.rating)
+      .filter((rating): rating is number => rating !== null);
     const avgRating =
-      reviews.length > 0
-        ? reviews.reduce((sum, review) => sum + review.rating, 0) /
-          reviews.length
+      ratings.length > 0
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
         : 0;
 
     return {
@@ -428,17 +430,22 @@ export class ReviewsService {
       select: { rating: true },
     });
 
-    // Calculate average ratings
+    const productRatings = productReviews
+      .map((review) => review.rating)
+      .filter((rating): rating is number => rating !== null);
     const productAvgRating =
-      productReviews.length > 0
-        ? productReviews.reduce((sum, review) => sum + review.rating, 0) /
-          productReviews.length
+      productRatings.length > 0
+        ? productRatings.reduce((sum, rating) => sum + rating, 0) /
+          productRatings.length
         : 0;
 
+    const vendorRatings = vendorReviews
+      .map((review) => review.rating)
+      .filter((rating): rating is number => rating !== null);
     const vendorAvgRating =
-      vendorReviews.length > 0
-        ? vendorReviews.reduce((sum, review) => sum + review.rating, 0) /
-          vendorReviews.length
+      vendorRatings.length > 0
+        ? vendorRatings.reduce((sum, rating) => sum + rating, 0) /
+          vendorRatings.length
         : 0;
 
     // Update product and vendor

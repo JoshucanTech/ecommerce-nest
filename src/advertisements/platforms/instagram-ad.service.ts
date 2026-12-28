@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { logPlatformError } from './ad-error.util';
 
 @Injectable()
 export class InstagramAdService {
@@ -58,10 +59,7 @@ export class InstagramAdService {
         status: 'ACTIVE',
       };
     } catch (error) {
-      this.logger.error(
-        `Error creating Instagram ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error creating Instagram ad', error);
       throw error;
     }
   }
@@ -109,10 +107,7 @@ export class InstagramAdService {
         status: adData.status || platformRef.status,
       };
     } catch (error) {
-      this.logger.error(
-        `Error updating Instagram ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error updating Instagram ad', error);
       throw error;
     }
   }
@@ -159,10 +154,7 @@ export class InstagramAdService {
         status: 'DELETED',
       };
     } catch (error) {
-      this.logger.error(
-        `Error deleting Instagram ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error deleting Instagram ad', error);
       throw error;
     }
   }
@@ -218,10 +210,7 @@ export class InstagramAdService {
         },
       };
     } catch (error) {
-      this.logger.error(
-        `Error getting Instagram ad stats: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error getting Instagram ad stats', error);
       throw error;
     }
   }
@@ -292,10 +281,7 @@ export class InstagramAdService {
         stats: stats.stats,
       };
     } catch (error) {
-      this.logger.error(
-        `Error syncing Instagram ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error syncing Instagram ad', error);
       throw error;
     }
   }

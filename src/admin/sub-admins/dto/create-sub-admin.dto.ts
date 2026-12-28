@@ -15,7 +15,7 @@ export class CreateSubAdminDto {
     example: 'subadmin@example.com',
   })
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty({
     description: 'Password (min 8 characters)',
@@ -23,15 +23,15 @@ export class CreateSubAdminDto {
   })
   @IsString()
   @MinLength(8)
-  password: string;
+  password!: string;
 
   @ApiProperty({ description: 'First name', example: 'John' })
   @IsString()
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({ description: 'Last name', example: 'Doe' })
   @IsString()
-  lastName: string;
+  lastName!: string;
 
   @ApiPropertyOptional({ description: 'Phone number' })
   @IsString()
@@ -45,7 +45,7 @@ export class CreateSubAdminDto {
   })
   @IsArray()
   @IsString({ each: true })
-  positionIds: string[];
+  positionIds!: string[];
 
   @ApiPropertyOptional({
     description: 'Allowed cities (empty = all)',

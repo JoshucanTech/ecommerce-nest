@@ -19,7 +19,7 @@ import { AdType, PricingModel } from '@prisma/client';
 export class ProductAdvertisementDto {
   @ApiProperty({ example: 'product-uuid' })
   @IsUUID()
-  productId: string;
+  productId!: string;
 
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
@@ -128,7 +128,7 @@ export class CreateAdTargetingDto {
 export class CreateAdvertisementDto {
   @ApiProperty({ example: 'Summer Sale Promotion' })
   @IsString()
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({
     example: 'Promote our summer collection with special discounts',
@@ -139,7 +139,7 @@ export class CreateAdvertisementDto {
 
   @ApiProperty({ example: 'vendor-uuid' })
   @IsUUID()
-  vendorId: string;
+  vendorId!: string;
 
   // @ApiPropertyOptional({ example: "product-uuid" })
   // @IsOptional()
@@ -182,7 +182,7 @@ export class CreateAdvertisementDto {
   })
   @IsNumber()
   @Min(1)
-  budget: number;
+  budget!: number;
 
   @ApiPropertyOptional({ example: 100, description: 'Daily budget limit' })
   @IsOptional()
@@ -192,7 +192,7 @@ export class CreateAdvertisementDto {
 
   @ApiProperty({ enum: PricingModel, example: PricingModel.CPC })
   @IsEnum(PricingModel)
-  pricingModel: PricingModel;
+  pricingModel!: PricingModel;
 
   @ApiProperty({
     enum: AdType,
@@ -200,7 +200,7 @@ export class CreateAdvertisementDto {
     description: 'Ad type',
   })
   @IsEnum(AdType)
-  type: AdType;
+  type!: AdType;
 
   @ApiProperty({
     example: 0.5,
@@ -208,7 +208,7 @@ export class CreateAdvertisementDto {
   })
   @IsNumber()
   @Min(0.01)
-  bidAmount: number;
+  bidAmount!: number;
 
   @ApiProperty({
     type: [String],
@@ -219,7 +219,7 @@ export class CreateAdvertisementDto {
   })
   @IsArray()
   @IsUrl({}, { each: true })
-  mediaUrls: string[];
+  mediaUrls!: string[];
 
   @ApiPropertyOptional({ example: 'Get 50% off on all summer items!' })
   @IsOptional()

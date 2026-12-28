@@ -12,8 +12,8 @@ export class UpdateMessageDto {
 
 export class MessageReactionDto {
   @IsString()
-  messageId: string;
+  messageId!: string;
 
   @IsString()
-  emoji: string;
+  emoji!: string;
 }

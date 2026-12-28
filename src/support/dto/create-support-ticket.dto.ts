@@ -9,7 +9,7 @@ export class CreateSupportTicketDto {
   })
   @IsString()
   @IsNotEmpty()
-  subject: string;
+  subject!: string;
 
   @ApiProperty({
     description: 'Detailed description of the issue',
@@ -17,7 +17,7 @@ export class CreateSupportTicketDto {
   })
   @IsString()
   @IsNotEmpty()
-  description: string;
+  description!: string;
 
   @ApiProperty({
     description: 'Priority of the ticket',
@@ -34,5 +34,5 @@ export class CreateSupportTicketDto {
   })
   @IsString()
   @IsNotEmpty()
-  category: string;
+  category!: string;
 }

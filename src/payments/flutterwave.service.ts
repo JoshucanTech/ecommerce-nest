@@ -54,7 +54,7 @@ export class FlutterwaveService {
         }
       } catch (sdkError) {
         this.logger.warn(
-          `SDK verification by ID failed, trying REST API fallback: ${sdkError.message || sdkError}`,
+          `SDK verification by ID failed, trying REST API fallback: ${this.getErrorMessage(sdkError)}`,
         );
       }
     }
@@ -72,11 +72,12 @@ export class FlutterwaveService {
       );
       return data;
     } catch (apiError) {
+      const errorMessage = this.getApiErrorMessage(apiError);
       this.logger.error(
-        `Direct API verification by ID failed: ${apiError.message || apiError}`,
+        `Direct API verification by ID failed: ${errorMessage}`,
       );
       throw new Error(
-        `Failed to verify payment with transaction ID ${transactionId}: ${apiError.response?.data?.message || apiError.message}`,
+        `Failed to verify payment with transaction ID ${transactionId}: ${errorMessage}`,
       );
     }
   }
@@ -100,7 +101,7 @@ export class FlutterwaveService {
         }
       } catch (sdkError) {
         this.logger.warn(
-          `SDK verification by tx_ref failed, trying REST API fallback: ${sdkError.message || sdkError}`,
+          `SDK verification by tx_ref failed, trying REST API fallback: ${this.getErrorMessage(sdkError)}`,
         );
       }
     }
@@ -118,16 +119,37 @@ export class FlutterwaveService {
       );
       return data;
     } catch (apiError) {
+      const errorMessage = this.getApiErrorMessage(apiError);
       this.logger.error(
-        `Direct API verification by tx_ref failed: ${apiError.message || apiError}`,
+        `Direct API verification by tx_ref failed: ${errorMessage}`,
       );
       throw new Error(
-        `Failed to verify payment with tx_ref ${txRef}: ${apiError.response?.data?.message || apiError.message}`,
+        `Failed to verify payment with tx_ref ${txRef}: ${errorMessage}`,
       );
     }
   }
 
   isReady(): boolean {
     return !!this.flw || !!this.secretKey;
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  private getApiErrorMessage(error: unknown): string {
+    if (axios.isAxiosError(error)) {
+      const responseData: unknown = error.response?.data;
+      if (
+        responseData !== null &&
+        typeof responseData === 'object' &&
+        'message' in responseData &&
+        typeof responseData.message === 'string'
+      ) {
+        return responseData.message;
+      }
+      return error.message;
+    }
+    return this.getErrorMessage(error);
   }
 }

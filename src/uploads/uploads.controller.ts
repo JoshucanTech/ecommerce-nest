@@ -87,7 +87,7 @@ export class UploadsController {
   )
   async uploadAvatar(
     @UploadedFile() file: Express.Multer.File,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     if (!file) {
       throw new BadRequestException('File is required');
@@ -348,7 +348,7 @@ export class UploadsController {
   })
   async downloadVendorDocument(
     @Param('filename') filename: string,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     if (!/^[a-f0-9]{32,64}\.(jpe?g|png|webp|pdf)$/i.test(filename)) {
       throw new NotFoundException('Verification document not found');
@@ -417,7 +417,7 @@ export class UploadsController {
   })
   async downloadRiderDocument(
     @Param('filename') filename: string,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     if (!/^[a-f0-9]{32,64}\.(jpe?g|png|webp|pdf)$/i.test(filename)) {
       throw new NotFoundException('Verification document not found');

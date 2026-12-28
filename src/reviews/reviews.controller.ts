@@ -26,6 +26,7 @@ import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { ModerateTestimonialDto } from './dto/moderate-testimonial.dto';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('reviews')
 @Controller('reviews')
@@ -40,7 +41,7 @@ export class ReviewsController {
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Product not found' })
-  create(@Body() createReviewDto: CreateReviewDto, @CurrentUser() user) {
+  create(@Body() createReviewDto: CreateReviewDto, @CurrentUser() user: AuthenticatedUser) {
     return this.reviewsService.create(createReviewDto, user.id);
   }
 
@@ -132,7 +133,7 @@ export class ReviewsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findByUser(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
@@ -165,7 +166,7 @@ export class ReviewsController {
   update(
     @Param('id') id: string,
     @Body() updateReviewDto: UpdateReviewDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.reviewsService.update(id, updateReviewDto, user);
   }
@@ -182,7 +183,7 @@ export class ReviewsController {
     description: 'Forbidden - Not the review owner or admin',
   })
   @ApiResponse({ status: 404, description: 'Review not found' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.reviewsService.remove(id, user);
   }
 }

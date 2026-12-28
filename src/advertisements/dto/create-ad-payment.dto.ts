@@ -12,16 +12,16 @@ import { PaymentMethod, PaymentStatus } from '@prisma/client';
 export class CreateAdPaymentDto {
   @ApiProperty({ example: 'advertisement-uuid' })
   @IsUUID()
-  advertisementId: string;
+  advertisementId!: string;
 
   @ApiProperty({ example: 100 })
   @IsNumber()
   @Min(1)
-  amount: number;
+  amount!: number;
 
   @ApiProperty({ enum: PaymentMethod, example: PaymentMethod.CREDIT_CARD })
   @IsEnum(PaymentMethod)
-  paymentMethod: PaymentMethod;
+  paymentMethod!: PaymentMethod;
 
   @ApiPropertyOptional({ enum: PaymentStatus, default: PaymentStatus.PENDING })
   @IsOptional()

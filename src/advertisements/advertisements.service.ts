@@ -7,7 +7,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAdvertisementDto } from './dto/create-advertisement.dto';
 import { UpdateAdvertisementDto } from './dto/update-advertisement.dto';
-import { AdStatus, AdType, PricingModel, UserRole } from '@prisma/client';
+import {
+  AdStatus,
+  AdType,
+  PricingModel,
+  Prisma,
+  UserRole,
+} from '@prisma/client';
 import { AdPlatformsService } from './ad-platforms.service';
 import { AdTargetingService } from './ad-targeting.service';
 import { RbacService } from '../common/rbac';
@@ -71,7 +77,7 @@ export class AdvertisementsService {
   async create(
     createAdvertisementDto: CreateAdvertisementDto,
     user: any,
-    config?: JSON,
+    config?: Prisma.InputJsonValue,
   ) {
     // Check if user is authorized to create an ad for this vendor
     if (
@@ -133,7 +139,7 @@ export class AdvertisementsService {
             platform: platform as any,
             isActive: true,
             name: title,
-            config,
+            config: config ?? {},
           },
           user,
         );
@@ -324,7 +330,7 @@ export class AdvertisementsService {
     id: string,
     updateAdvertisementDto: UpdateAdvertisementDto,
     user: any,
-    config?: JSON,
+    config?: Prisma.InputJsonValue,
     name?: string,
   ) {
     // Check if advertisement exists
@@ -416,8 +422,8 @@ export class AdvertisementsService {
               advertisementId: id,
               platform: platform as any,
               isActive: true,
-              name,
-              config,
+              name: name ?? advertisement.title,
+              config: config ?? {},
             },
             user,
           );
@@ -647,7 +653,7 @@ export class AdvertisementsService {
 
       case 'remove':
         // Remove products
-        const productIds = products.map((p) => p.productId);
+        const productIds = products.map((p: { productId: string }) => p.productId);
         await this.prisma.productAdvertisement.deleteMany({
           where: {
             advertisementId: id,

@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { AdAnalyticsQueryDto } from './dto/ad-analytics-query.dto';
 import { AdPlatform } from '@prisma/client';
 
@@ -35,7 +36,7 @@ export class AdAnalyticsController {
     status: HttpStatus.OK,
     description: 'Return analytics for the advertisement.',
   })
-  getAnalytics(@Query() query: AdAnalyticsQueryDto, @CurrentUser() user) {
+  getAnalytics(@Query() query: AdAnalyticsQueryDto, @CurrentUser() user: AuthenticatedUser) {
     return this.adAnalyticsService.getAdAnalytics(user, query);
   }
 
@@ -47,7 +48,7 @@ export class AdAnalyticsController {
   })
   trackImpression(
     @Body() data: { advertisementId: string; platform: AdPlatform },
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adAnalyticsService.recordAdView(
       data.platform,
@@ -91,7 +92,7 @@ export class AdAnalyticsController {
     status: HttpStatus.OK,
     description: 'Return analytics dashboard data.',
   })
-  getDashboard(@CurrentUser() user) {
+  getDashboard(@CurrentUser() user: AuthenticatedUser) {
     return this.adAnalyticsService.getDashboardAnalytics(user);
   }
 }

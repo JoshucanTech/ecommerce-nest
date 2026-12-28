@@ -7,35 +7,35 @@ import { ShippingZoneResponseDto } from './shipping-zone-response.dto';
 
 export class ShippingPolicyResponseDto {
   @ApiProperty()
-  id: string;
+  id!: string;
 
   @ApiProperty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ required: false })
   description?: string;
 
   @ApiProperty()
-  processingTime: string;
+  processingTime!: string;
 
   @ApiProperty({ type: [ShippingMethodResponseDto] })
-  shippingMethods: ShippingMethodResponseDto[];
+  shippingMethods!: ShippingMethodResponseDto[];
 
   @ApiProperty({ type: [ShippingZoneResponseDto], required: false })
   shippingZones?: ShippingZoneResponseDto[];
 
   @ApiProperty()
-  isDefault: boolean;
+  isDefault!: boolean;
 
   @ApiProperty()
-  isActive: boolean;
+  isActive!: boolean;
 
   @ApiProperty()
-  vendorId: string;
+  vendorId!: string;
 
   @ApiProperty()
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty()
-  updatedAt: Date;
+  updatedAt!: Date;
 }

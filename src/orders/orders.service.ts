@@ -14,6 +14,7 @@ import {
   UserRole,
   PermissionResource,
   PermissionAction,
+  Prisma,
 } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import { PaymentsService } from '../payments/payments.service';
@@ -25,6 +26,27 @@ import { ProductValidationService } from '../products/product-validation.service
 import { CouponsService } from '../promotions/coupons.service';
 import { ShippingCostService } from '../shipping/shipping-cost.service';
 import { RbacService } from '../common/rbac';
+
+type OrderProduct = Prisma.ProductGetPayload<{
+  include: {
+    vendor: true;
+    inventory: true;
+    flashSaleItems: {
+      include: {
+        flashSale: {
+          select: { isActive: true; startDate: true; endDate: true };
+        };
+      };
+    };
+    ProductVariant: true;
+  };
+}>;
+type VendorOrderItem = {
+  product: OrderProduct;
+  quantity: number;
+  variantId?: string;
+};
+type ItemsByVendor = Record<string, VendorOrderItem[]>;
 
 @Injectable()
 export class OrdersService {
@@ -150,10 +172,16 @@ export class OrdersService {
   /**
    * Group order items by vendor ID
    */
-  private groupItemsByVendor(items: OrderItemDto[], products: any[]) {
-    const itemsByVendor = {};
+  private groupItemsByVendor(
+    items: OrderItemDto[],
+    products: OrderProduct[],
+  ): ItemsByVendor {
+    const itemsByVendor: ItemsByVendor = {};
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);
+      if (!product) {
+        throw new BadRequestException(`Product ${item.productId} was not found`);
+      }
       const vendorId = product.vendorId;
 
       if (!itemsByVendor[vendorId]) {
@@ -175,9 +203,9 @@ export class OrdersService {
   private async calculateVendorTotals(
     itemsByVendor: any,
     processedCoupons: any,
-    shippingSelections: Record<string, string>,
+    shippingSelections: Record<string, string> = {},
   ) {
-    const vendorTotals = {};
+    const vendorTotals: Record<string, number> = {};
     let totalAmount = 0;
 
     for (const vendorId in itemsByVendor) {
@@ -233,7 +261,7 @@ export class OrdersService {
    * Create individual orders for each vendor
    */
   private async createVendorOrders(options: {
-    itemsByVendor: any;
+    itemsByVendor: ItemsByVendor;
     vendorCalculations: any;
     createOrderDto: CreateOrderDto;
     userId: string;
@@ -280,7 +308,8 @@ export class OrdersService {
       );
 
       // Add shipping cost to vendor total
-      const shippingOptionId = createOrderDto.shippingSelections[vendorId];
+      const shippingOptionId =
+        createOrderDto.shippingSelections?.[vendorId];
       let shippingCost = 0;
       if (shippingOptionId) {
         shippingCost = await this.shippingCostService.getShippingCost(
@@ -913,24 +942,25 @@ export class OrdersService {
     });
 
     // Group orders by transactionRef
-    const groupedOrders = orders.reduce((acc, order) => {
-      if (!acc[order.transactionRef]) {
-        acc[order.transactionRef] = [];
+    const groupedOrders: Record<string, typeof orders> = {};
+    for (const order of orders) {
+      const transactionRef = order.transactionRef ?? 'null';
+      if (!groupedOrders[transactionRef]) {
+        groupedOrders[transactionRef] = [];
       }
-      acc[order.transactionRef].push(order);
-      return acc;
-    }, {});
+      groupedOrders[transactionRef].push(order);
+    }
 
     // Extract unique transaction references while maintaining order
     const uniqueTransactionRefs = Array.from(
-      new Set(orders.map((order) => order.transactionRef)),
+      new Set(orders.map((order) => order.transactionRef ?? 'null')),
     );
 
     // Apply pagination to the grouped results
     const paginatedRefs = uniqueTransactionRefs.slice(skip, skip + limit);
 
     // Create a new object with only the paginated groups
-    const paginatedGroupedOrders = {};
+    const paginatedGroupedOrders: Record<string, typeof orders> = {};
     for (const ref of paginatedRefs) {
       paginatedGroupedOrders[ref] = groupedOrders[ref];
     }
@@ -1258,10 +1288,26 @@ export class OrdersService {
     newStatus: OrderStatus,
   ) {
     // Define valid status transitions
-    const validTransitions = {
-      [OrderStatus.PENDING]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+    const validTransitions: Record<OrderStatus, OrderStatus[]> = {
+      [OrderStatus.PENDING]: [
+        OrderStatus.CONFIRMED,
+        OrderStatus.PROCESSING,
+        OrderStatus.CANCELLED,
+      ],
+      [OrderStatus.CONFIRMED]: [
+        OrderStatus.PROCESSING,
+        OrderStatus.CANCELLED,
+      ],
       [OrderStatus.PROCESSING]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
-      [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED, OrderStatus.CANCELLED],
+      [OrderStatus.SHIPPED]: [
+        OrderStatus.OUT_FOR_DELIVERY,
+        OrderStatus.DELIVERED,
+        OrderStatus.CANCELLED,
+      ],
+      [OrderStatus.OUT_FOR_DELIVERY]: [
+        OrderStatus.DELIVERED,
+        OrderStatus.CANCELLED,
+      ],
       [OrderStatus.DELIVERED]: [OrderStatus.REFUNDED],
       [OrderStatus.CANCELLED]: [OrderStatus.REFUNDED],
       [OrderStatus.REFUNDED]: [],

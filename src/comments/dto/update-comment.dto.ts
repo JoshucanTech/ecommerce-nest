@@ -7,5 +7,5 @@ export class UpdateCommentDto {
     example: 'I would like to know if this product is available in blue?',
   })
   @IsString()
-  content: string;
+  content!: string;
 }

@@ -26,6 +26,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('deliveries')
 @Controller('deliveries')
@@ -68,7 +69,10 @@ export class DeliveriesController {
     status: 201,
     description: 'Delivery created successfully',
   })
-  create(@Body() createDeliveryDto: CreateDeliveryDto, @CurrentUser() user) {
+  create(
+    @Body() createDeliveryDto: CreateDeliveryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.deliveriesService.create(createDeliveryDto, user);
   }
 
@@ -110,7 +114,7 @@ export class DeliveriesController {
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
-    @CurrentUser() user?: any,
+    @CurrentUser() user?: AuthenticatedUser,
   ) {
     return this.deliveriesService.findAll(
       {
@@ -128,7 +132,7 @@ export class DeliveriesController {
   @ApiOperation({ summary: 'Get available deliveries nearby (riders only)' })
   @ApiQuery({ name: 'radius', required: false, type: Number })
   getNearby(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('radius') radius?: number,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
@@ -145,7 +149,10 @@ export class DeliveriesController {
   @Roles('RIDER')
   @ApiOperation({ summary: 'Accept a delivery (riders only)' })
   @ApiParam({ name: 'id', description: 'Delivery ID' })
-  accept(@Param('id') id: string, @CurrentUser() user) {
+  accept(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.deliveriesService.acceptDelivery(id, user.id);
   }
 
@@ -163,7 +170,7 @@ export class DeliveriesController {
     description: 'Returns paginated rider deliveries',
   })
   findRiderDeliveries(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
@@ -185,7 +192,7 @@ export class DeliveriesController {
   @Roles('VENDOR')
   @ApiOperation({ summary: 'Get vendor deliveries' })
   findVendorDeliveries(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
@@ -200,7 +207,7 @@ export class DeliveriesController {
   @Get('user')
   @ApiOperation({ summary: 'Get user deliveries' })
   findUserDeliveries(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
@@ -214,7 +221,10 @@ export class DeliveriesController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get a delivery by ID' })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.deliveriesService.findOne(id, user);
   }
 
@@ -233,7 +243,7 @@ export class DeliveriesController {
   updateStatus(
     @Param('id') id: string,
     @Body() updateDeliveryStatusDto: UpdateDeliveryStatusDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.deliveriesService.updateStatus(
       id,

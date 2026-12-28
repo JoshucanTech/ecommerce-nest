@@ -17,10 +17,9 @@ export class CreateUserDto {
   })
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @IsNotEmpty({ message: 'Email is required' })
-  email: string;
+  email!: string;
 
   @ApiProperty({
-    example: 'password123',
     description: "User's password (minimum 6 characters)",
     minLength: 6,
     type: String,
@@ -28,27 +27,25 @@ export class CreateUserDto {
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
   @MinLength(6, { message: 'Password must be at least 6 characters long' })
-  password: string;
+  password!: string;
 
   @ApiProperty({
-    example: 'John',
     description: "User's first name",
     type: String,
   })
   @IsString()
   @IsNotEmpty({ message: 'First name is required' })
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({
-    example: 'Doe',
     description: "User's last name",
     type: String,
   })
   @IsString()
   @IsNotEmpty({ message: 'Last name is required' })
-  lastName: string;
+  lastName!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '+1234567890',
     description: "User's phone number with country code",
     type: String,

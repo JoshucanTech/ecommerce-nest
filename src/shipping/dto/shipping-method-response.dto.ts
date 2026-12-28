@@ -3,16 +3,16 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ShippingMethodResponseDto {
   @ApiProperty()
-  id: string;
+  id!: string;
 
   @ApiProperty()
-  name: string;
+  name!: string;
 
   @ApiProperty()
-  price: number;
+  price!: number;
 
   @ApiProperty()
-  estimatedDelivery: string;
+  estimatedDelivery!: string;
 
   @ApiProperty({ required: false })
   tags?: string[];

@@ -9,6 +9,25 @@ import { GenericPaymentDto, PaymentPurpose } from './dto/generic-payment.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { FlutterwaveService } from './flutterwave.service';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
+
+type PaymentProduct = Prisma.ProductGetPayload<{
+  include: {
+    ProductVariant: true;
+    flashSaleItems: {
+      include: {
+        flashSale: {
+          select: { isActive: true; startDate: true; endDate: true };
+        };
+      };
+    };
+  };
+}>;
+type PaymentVendorItem = {
+  product: PaymentProduct;
+  quantity: number;
+  variantId?: string;
+};
 
 @Injectable()
 export class PaymentsService {
@@ -46,9 +65,12 @@ export class PaymentsService {
     });
 
     // Group items by vendor
-    const itemsByVendor = {};
+    const itemsByVendor: Record<string, PaymentVendorItem[]> = {};
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);
+      if (!product) {
+        throw new NotFoundException(`Product ${item.productId} was not found`);
+      }
       const vendorId = product.vendorId;
 
       if (!itemsByVendor[vendorId]) {
@@ -63,8 +85,8 @@ export class PaymentsService {
     }
 
     // Apply coupon if provided
-    let coupon = null;
-    const vendorCoupons = {}; // Track which vendors can use the coupon
+    let coupon: Prisma.CouponGetPayload<{}> | null = null;
+    const vendorCoupons: Record<string, Prisma.CouponGetPayload<{}>> = {};
     if (couponCode) {
       coupon = await this.prisma.coupon.findUnique({
         where: { code: couponCode },
@@ -94,7 +116,7 @@ export class PaymentsService {
     }
 
     // Calculate totals for each vendor
-    const vendorTotals = {};
+    const vendorTotals: Record<string, number> = {};
     for (const vendorId in itemsByVendor) {
       const vendorItems = itemsByVendor[vendorId];
       let vendorTotal = 0;
@@ -143,9 +165,9 @@ export class PaymentsService {
           // For fixed amount coupons used across multiple vendors,
           // we should distribute the discount proportionally
           if (!vendorCoupon.vendorId) {
-            const totalOrderValueAcrossVendors: any = Object.values(
+            const totalOrderValueAcrossVendors = Object.values(
               itemsByVendor,
-            ).reduce((total, vendorItemList: any) => {
+            ).reduce((total, vendorItemList) => {
               return (
                 total +
                 vendorItemList.reduce((vendorTotal, item) => {
@@ -276,7 +298,7 @@ export class PaymentsService {
       clientSecret: redirect_url, // Used by frontend to redirect to Flutterwave
       totalAmount: Number(totalAmount.toFixed(2)), // Flutterwave major currency units (NOT cents)
       totalAmountInCents: Math.round(totalAmount * 100), // Kept for reference/Stripe compat
-      vendorTotals: Object.keys(vendorTotals).reduce((acc, vendorId) => {
+      vendorTotals: Object.keys(vendorTotals).reduce<Record<string, number>>((acc, vendorId) => {
         acc[vendorId] = Number(vendorTotals[vendorId].toFixed(2));
         return acc;
       }, {}),

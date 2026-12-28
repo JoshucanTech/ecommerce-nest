@@ -119,7 +119,7 @@ export class AdTargetingService {
 
     // Age targeting
     if (targeting.minAge || targeting.maxAge) {
-      const userAge = this.calculateAge(user.profile?.dateOfBirth);
+      const userAge = this.calculateAge(user.profile?.dateOfBirth ?? undefined);
 
       if (targeting.minAge && userAge < targeting.minAge) {
         matches = false;
@@ -132,7 +132,7 @@ export class AdTargetingService {
 
     // Gender targeting
     if (targeting.genders && targeting.genders.length > 0) {
-      if (!targeting.genders.includes(user.profile?.gender)) {
+      if (!targeting.genders.includes(user.profile?.gender ?? '')) {
         matches = false;
       }
     }
@@ -208,7 +208,7 @@ export class AdTargetingService {
 
       // Age targeting
       if (targeting.minAge || targeting.maxAge) {
-        const userAge = this.calculateAge(user.profile?.dateOfBirth);
+        const userAge = this.calculateAge(user.profile?.dateOfBirth ?? undefined);
 
         if (targeting.minAge && userAge < targeting.minAge) {
           matches = false;
@@ -221,7 +221,7 @@ export class AdTargetingService {
 
       // Gender targeting
       if (targeting.genders && targeting.genders.length > 0) {
-        if (!targeting.genders.includes(user.profile?.gender)) {
+        if (!targeting.genders.includes(user.profile?.gender ?? '')) {
           matches = false;
         }
       }

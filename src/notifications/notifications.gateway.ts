@@ -19,7 +19,7 @@ export class NotificationsGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   private logger = new Logger('NotificationsGateway');
   private userSocketMap = new Map<string, string[]>();
@@ -50,14 +50,16 @@ export class NotificationsGateway
         this.userSocketMap.set(userId, []);
       }
 
-      this.userSocketMap.get(userId).push(client.id);
+      this.userSocketMap.get(userId)?.push(client.id);
 
       // Join user to their own room
       client.join(`user-${userId}`);
 
       this.logger.log(`Client connected: ${client.id} for user: ${userId}`);
     } catch (error) {
-      this.logger.error(`Authentication error: ${error.message}`);
+      const message =
+        error instanceof Error ? error.message : String(error);
+      this.logger.error(`Authentication error: ${message}`);
       client.disconnect();
     }
   }

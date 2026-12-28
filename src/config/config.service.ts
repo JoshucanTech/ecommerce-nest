@@ -6,11 +6,12 @@ export class ConfigService {
   constructor(private configService: NestConfigService) {}
 
   get(key: string): string {
-    return this.configService.get<string>(key);
+    return this.configService.getOrThrow<string>(key);
   }
 
   getNumber(key: string): number {
-    return Number(this.configService.get<string>(key));
+    const value = this.configService.get<string>(key);
+    return value === undefined ? Number.NaN : Number(value);
   }
 
   getBoolean(key: string): boolean {
@@ -38,7 +39,7 @@ export class ConfigService {
   }
 
   get nodeEnv(): string {
-    return this.get('NODE_ENV') || 'development';
+    return this.configService.get<string>('NODE_ENV') || 'development';
   }
 
   get port(): number {
@@ -46,7 +47,9 @@ export class ConfigService {
   }
 
   get frontendUrl(): string {
-    return this.get('FRONTEND_URL') || 'http://localhost:3000';
+    return (
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000'
+    );
   }
 
   get mailHost(): string {

@@ -9,7 +9,7 @@ export class UpdateOrderStatusDto {
     example: OrderStatus.PROCESSING,
   })
   @IsEnum(OrderStatus)
-  status: OrderStatus;
+  status!: OrderStatus;
 
   @ApiPropertyOptional({
     description: 'Status notes',

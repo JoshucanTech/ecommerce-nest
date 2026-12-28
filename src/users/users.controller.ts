@@ -216,7 +216,7 @@ export class UsersController {
     description: 'Unauthorized - Missing or invalid authentication token',
   })
   updateProfile(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Body() updateProfileDto: UpdateProfileDto,
   ) {
     return this.usersService.updateProfile(user.id, updateProfileDto);
@@ -235,7 +235,7 @@ export class UsersController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async changePassword(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
     return this.usersService.changePassword(user.id, changePasswordDto);
@@ -262,7 +262,7 @@ export class UsersController {
     status: 401,
     description: 'Unauthorized - Missing or invalid authentication token',
   })
-  getSettings(@CurrentUser() user) {
+  getSettings(@CurrentUser() user: any) {
     return this.usersService.getSettings(user.id);
   }
 
@@ -307,7 +307,7 @@ export class UsersController {
     description: 'Unauthorized - Missing or invalid authentication token',
   })
   updateSettings(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Body() updateSettingsDto: UpdateSettingsDto,
   ) {
     return this.usersService.updateSettings(user.id, updateSettingsDto);
@@ -340,7 +340,7 @@ export class UsersController {
     status: 401,
     description: 'Unauthorized - Missing or invalid authentication token',
   })
-  getAddresses(@CurrentUser() user, @Query('userId') userId?: string) {
+  getAddresses(@CurrentUser() user: any, @Query('userId') userId?: string) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.usersService.getAddresses(targetUserId);
   }
@@ -372,7 +372,7 @@ export class UsersController {
     description: 'Unauthorized - Missing or invalid authentication token',
   })
   createAddress(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Body() createAddressDto: CreateAddressDto,
     @Query('userId') userId?: string,
   ) {
@@ -413,7 +413,7 @@ export class UsersController {
   })
   @ApiResponse({ status: 404, description: 'Address not found' })
   updateAddress(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @Body() updateAddressDto: UpdateAddressDto,
     @Query('userId') userId?: string,
@@ -453,7 +453,7 @@ export class UsersController {
   })
   @ApiResponse({ status: 404, description: 'Address not found' })
   removeAddress(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @Query('userId') userId?: string,
   ) {

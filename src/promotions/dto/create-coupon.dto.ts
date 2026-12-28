@@ -13,18 +13,18 @@ import { DiscountType } from '@prisma/client';
 export class CreateCouponDto {
   @IsString()
   @IsNotEmpty()
-  code: string;
+  code!: string;
 
   @IsString()
   @IsOptional()
   description?: string;
 
   @IsEnum(DiscountType)
-  discountType: DiscountType;
+  discountType!: DiscountType;
 
   @IsNumber()
   @Min(0)
-  discountValue: number;
+  discountValue!: number;
 
   @IsNumber()
   @IsOptional()
@@ -37,10 +37,10 @@ export class CreateCouponDto {
   maxDiscount?: number;
 
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 
   @IsBoolean()
   @IsOptional()

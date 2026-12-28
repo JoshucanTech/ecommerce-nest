@@ -24,6 +24,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { PaymentStatus } from '@prisma/client';
 
 @ApiTags('ad-payments')
@@ -40,7 +41,7 @@ export class AdPaymentsController {
     status: HttpStatus.CREATED,
     description: 'The ad payment has been successfully created.',
   })
-  create(@Body() createAdPaymentDto: CreateAdPaymentDto, @CurrentUser() user) {
+  create(@Body() createAdPaymentDto: CreateAdPaymentDto, @CurrentUser() user: AuthenticatedUser) {
     return this.adPaymentsService.create(createAdPaymentDto);
   }
 
@@ -81,7 +82,7 @@ export class AdPaymentsController {
     description: 'Return the ad payment.',
   })
   @ApiParam({ name: 'id', description: 'Ad Payment ID' })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.adPaymentsService.findOne(id);
   }
 
@@ -96,7 +97,7 @@ export class AdPaymentsController {
   update(
     @Param('id') id: string,
     @Body() updateAdPaymentDto: UpdateAdPaymentDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adPaymentsService.update(id, updateAdPaymentDto);
   }

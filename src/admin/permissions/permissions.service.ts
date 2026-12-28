@@ -29,7 +29,7 @@ export class PermissionsService {
   }
 
   async findAll(filters: FilterPermissionsDto) {
-    const { page, limit, search, action, resource, category } = filters;
+    const { page = 1, limit = 10, search, action, resource, category } = filters;
     const skip = (page - 1) * limit;
 
     const where: any = {};

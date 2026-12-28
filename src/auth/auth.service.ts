@@ -19,6 +19,8 @@ import { UserRole } from '@prisma/client';
 import { REQUEST } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UsersService } from '../users/users.service';
+import type { Request } from 'express';
+import type { GoogleAuthUser } from './types/google-auth-user.type';
 
 @Injectable({ scope: Scope.REQUEST })
 export class AuthService {
@@ -72,8 +74,8 @@ export class AuthService {
     });
 
     // Emit event to merge carts
-    const sessionId = (this.request.headers['x-anonymous-id'] ||
-      this.request.headers['x-session-id']) as string;
+    const sessionId =
+      this.request.get('x-anonymous-id') || this.request.get('x-session-id');
     if (sessionId) {
       this.eventEmitter.emit('user.login', {
         userId: user.id,
@@ -140,8 +142,8 @@ export class AuthService {
     }
 
     // Emit event to merge carts
-    const sessionId = (this.request.headers['x-anonymous-id'] ||
-      this.request.headers['x-session-id']) as string;
+    const sessionId =
+      this.request.get('x-anonymous-id') || this.request.get('x-session-id');
     if (sessionId) {
       this.eventEmitter.emit('user.login', {
         userId: user.id,
@@ -325,6 +327,10 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
+    if (!user.password) {
+      throw new UnauthorizedException();
+    }
+
     const isPasswordValid = await bcrypt.compare(pass, user.password);
 
     if (!isPasswordValid) {
@@ -405,6 +411,24 @@ export class AuthService {
     return userWithoutPassword;
   }
 
+  async loginWithGoogle(user: GoogleAuthUser) {
+    const positions = user.positions.map((position) => position.name);
+    const tokens = await this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+      positions,
+    );
+
+    await this.saveRefreshToken(
+      user.id,
+      tokens.refreshToken,
+      tokens.accessToken,
+    );
+
+    return { user, ...tokens };
+  }
+
   async logout(userId: string, refreshToken: string) {
     // Delete refresh token
     await this.prisma.userTokens.deleteMany({
@@ -422,7 +446,7 @@ export class AuthService {
   }
 
   async getToken() {
-    const authHeader = this.request.headers['authorization'] || '';
+    const authHeader = this.request.get('authorization') || '';
     const token = authHeader.replace('Bearer ', '');
     return token;
   }

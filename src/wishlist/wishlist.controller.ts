@@ -38,7 +38,7 @@ export class WishlistController {
   })
   @ApiResponse({ status: 200, description: 'Returns the user wishlist' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getWishlist(@CurrentUser() user, @Query('userId') userId?: string) {
+  getWishlist(@CurrentUser() user: any, @Query('userId') userId?: string) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.wishlistService.getWishlist(targetUserId);
   }
@@ -60,7 +60,7 @@ export class WishlistController {
   @ApiResponse({ status: 404, description: 'Product not found' })
   addToWishlist(
     @Param('productId') productId: string,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Query('userId') userId?: string,
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
@@ -84,7 +84,7 @@ export class WishlistController {
   @ApiResponse({ status: 404, description: 'Product not found in wishlist' })
   removeFromWishlist(
     @Param('productId') productId: string,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Query('userId') userId?: string,
   ) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
@@ -101,7 +101,7 @@ export class WishlistController {
   })
   @ApiResponse({ status: 200, description: 'Wishlist cleared successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  clearWishlist(@CurrentUser() user, @Query('userId') userId?: string) {
+  clearWishlist(@CurrentUser() user: any, @Query('userId') userId?: string) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.wishlistService.clearWishlist(targetUserId);
   }

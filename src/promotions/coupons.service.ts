@@ -12,6 +12,38 @@ import { UpdateCouponDto } from './dto/update-coupon.dto';
 import { CouponsGateway } from './coupons.gateway';
 import { Interval } from '@nestjs/schedule';
 
+type CouponProduct = Prisma.ProductGetPayload<{
+  include: {
+    ProductVariant: true;
+    flashSaleItems: {
+      include: {
+        flashSale: {
+          select: { isActive: true; startDate: true; endDate: true };
+        };
+      };
+    };
+  };
+}>;
+type CouponVendorItem = {
+  product: CouponProduct;
+  quantity: number;
+  variantId?: string;
+};
+type CouponUser = {
+  id: string;
+  role: UserRole;
+  vendor?: { id: string };
+  positions?: Array<{
+    positionPermissions: Array<{
+      permission: {
+        resource: string;
+        action: string;
+        scope: Prisma.JsonValue | null;
+      };
+    }>;
+  }>;
+};
+
 @Injectable()
 export class CouponsService {
   private readonly logger = new Logger(CouponsService.name);
@@ -31,7 +63,9 @@ export class CouponsService {
     try {
       await this.checkAndExpireCoupons();
     } catch (err) {
-      this.logger.error(`Error in scheduled coupon expiration: ${err.message}`);
+      this.logger.error(
+        `Error in scheduled coupon expiration: ${this.getErrorMessage(err)}`,
+      );
     }
   }
 
@@ -104,7 +138,10 @@ export class CouponsService {
     return 'active';
   }
 
-  async processCoupons(couponCode: string, itemsByVendor: any) {
+  async processCoupons(
+    couponCode: string,
+    itemsByVendor: Record<string, CouponVendorItem[]>,
+  ) {
     const coupon = await this.prisma.coupon.findUnique({
       where: { code: couponCode },
     });
@@ -148,7 +185,7 @@ export class CouponsService {
     }
 
     // Determine which vendors can use this coupon
-    const vendorCoupons = {};
+    const vendorCoupons: Record<string, typeof coupon> = {};
     if (coupon.vendorId) {
       // Coupon is vendor-specific
       vendorCoupons[coupon.vendorId] = coupon;
@@ -160,7 +197,7 @@ export class CouponsService {
     }
 
     // Calculate vendor order values
-    const vendorOrderValues = {};
+    const vendorOrderValues: Record<string, number> = {};
     let totalOrderValueAcrossVendors = 0;
 
     for (const vendorId in itemsByVendor) {
@@ -237,7 +274,7 @@ export class CouponsService {
   }
 
   async findAll(
-    user: any,
+    user: CouponUser,
     params: {
       page: number;
       limit: number;
@@ -257,7 +294,11 @@ export class CouponsService {
 
     // RBAC Logic
     if (user.role === UserRole.VENDOR) {
-      where.vendorId = user.vendor.id;
+      const vendorId = user.vendor?.id;
+      if (!vendorId) {
+        throw new ForbiddenException('Vendor profile not found');
+      }
+      where.vendorId = vendorId;
     } else if (user.role === UserRole.SUB_ADMIN) {
       if (!user.positions) {
         throw new ForbiddenException('No permissions found');
@@ -277,10 +318,21 @@ export class CouponsService {
 
       const hasGlobal = couponPermissions.some((p) => !p.scope);
       if (!hasGlobal) {
-        const vendorIds = [];
+        const vendorIds: string[] = [];
         for (const p of couponPermissions) {
-          const scope: any = p.scope;
-          if (scope?.vendors) vendorIds.push(...scope.vendors);
+          const scope = p.scope;
+          if (
+            scope &&
+            typeof scope === 'object' &&
+            !Array.isArray(scope) &&
+            Array.isArray(scope.vendors)
+          ) {
+            vendorIds.push(
+              ...scope.vendors.filter(
+                (vendorId): vendorId is string => typeof vendorId === 'string',
+              ),
+            );
+          }
         }
 
         if (vendorIds.length > 0) {
@@ -341,7 +393,7 @@ export class CouponsService {
     };
   }
 
-  async findOne(id: string, user: any) {
+  async findOne(id: string, user: CouponUser) {
     await this.hydrateUser(user);
     const coupon = await this.prisma.coupon.findUnique({
       where: { id },
@@ -353,7 +405,8 @@ export class CouponsService {
     }
 
     if (user.role === UserRole.SUB_ADMIN) {
-      const permissions = user.positions.flatMap((p) =>
+      const positions = user.positions ?? [];
+      const permissions = positions.flatMap((p) =>
         p.positionPermissions.map((pp) => pp.permission),
       );
       const canManage = permissions.some(
@@ -374,9 +427,20 @@ export class CouponsService {
           !p.scope && (p.resource === 'PROMOTIONS' || p.resource === 'COUPONS'),
       );
       if (!hasGlobal) {
-        const allowedVendorIds = permissions.flatMap(
-          (p) => p.scope?.vendors || [],
-        );
+        const allowedVendorIds = permissions.flatMap((p) => {
+          const scope = p.scope;
+          if (
+            scope &&
+            typeof scope === 'object' &&
+            !Array.isArray(scope) &&
+            Array.isArray((scope as Record<string, unknown>).vendors)
+          ) {
+            return ((scope as Record<string, unknown>).vendors as unknown[]).filter(
+              (v): v is string => typeof v === 'string',
+            );
+          }
+          return [];
+        });
         if (coupon.vendorId && !allowedVendorIds.includes(coupon.vendorId)) {
           throw new ForbiddenException('Access denied to this vendor coupon');
         }
@@ -409,10 +473,14 @@ export class CouponsService {
     };
   }
 
-  async create(user: any, data: CreateCouponDto) {
+  async create(user: CouponUser, data: CreateCouponDto) {
     await this.hydrateUser(user);
     if (user.role === UserRole.VENDOR) {
-      data.vendorId = user.vendor.id;
+      const vendorId = user.vendor?.id;
+      if (!vendorId) {
+        throw new ForbiddenException('Vendor profile not found');
+      }
+      data.vendorId = vendorId;
     }
     // Validate uniqueness
     const existing = await this.prisma.coupon.findUnique({
@@ -447,7 +515,7 @@ export class CouponsService {
     return enriched;
   }
 
-  async update(id: string, user: any, data: UpdateCouponDto) {
+  async update(id: string, user: CouponUser, data: UpdateCouponDto) {
     const coupon = await this.findOne(id, user);
 
     const startDate = data.startDate
@@ -501,7 +569,7 @@ export class CouponsService {
     return enriched;
   }
 
-  async remove(id: string, user: any) {
+  async remove(id: string, user: CouponUser) {
     const coupon = await this.findOne(id, user);
     await this.prisma.coupon.delete({ where: { id } });
 
@@ -513,7 +581,7 @@ export class CouponsService {
     return { success: true };
   }
 
-  private async hydrateUser(user: any) {
+  private async hydrateUser(user: CouponUser) {
     if (user.role === UserRole.VENDOR && !user.vendor) {
       const fullUser = await this.prisma.user.findUnique({
         where: { id: user.id },
@@ -541,5 +609,9 @@ export class CouponsService {
         user.positions = fullUser.positions;
       }
     }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 }

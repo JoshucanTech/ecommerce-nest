@@ -27,6 +27,8 @@ import { Session } from 'src/auth/decorators/session-id.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 
+type CartOwner = { userId?: string; sessionId?: string };
+
 @ApiTags('cart')
 @Controller('cart')
 @UseGuards(JwtAuthGuard)
@@ -38,7 +40,7 @@ export class CartController {
   @ApiOperation({ summary: 'Get user cart' })
   @ApiResponse({ status: 200, description: 'Returns the user cart' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getCart(@SessionOrUser() { userId, sessionId }) {
+  getCart(@SessionOrUser() { userId, sessionId }: CartOwner) {
     return this.cartService.getCart({ userId, sessionId });
   }
 
@@ -51,7 +53,7 @@ export class CartController {
   @ApiResponse({ status: 404, description: 'Product not found' })
   addToCart(
     @Body() addToCartDto: AddToCartDto,
-    @SessionOrUser() { userId, sessionId },
+    @SessionOrUser() { userId, sessionId }: CartOwner,
   ) {
     return this.cartService.addToCart({ userId, sessionId, ...addToCartDto });
   }
@@ -67,7 +69,7 @@ export class CartController {
   updateCartItem(
     @Param('itemId') itemId: string,
     @Body() updateCartItemDto: UpdateCartItemDto,
-    @SessionOrUser() { userId, sessionId },
+    @SessionOrUser() { userId, sessionId }: CartOwner,
   ) {
     return this.cartService.updateCartItem({
       userId,
@@ -86,7 +88,7 @@ export class CartController {
   @ApiResponse({ status: 404, description: 'Cart item not found' })
   removeFromCart(
     @Param('itemId') itemId: string,
-    @SessionOrUser() { userId, sessionId },
+    @SessionOrUser() { userId, sessionId }: CartOwner,
   ) {
     return this.cartService.removeFromCart({ userId, sessionId, itemId });
   }
@@ -96,7 +98,7 @@ export class CartController {
   @ApiOperation({ summary: 'Clear cart' })
   @ApiResponse({ status: 200, description: 'Cart cleared successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  clearCart(@SessionOrUser() { userId, sessionId }) {
+  clearCart(@SessionOrUser() { userId, sessionId }: CartOwner) {
     return this.cartService.clearCart({ userId, sessionId });
   }
 }

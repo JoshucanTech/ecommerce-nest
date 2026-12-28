@@ -8,7 +8,7 @@ export class RecordViewDto {
   })
   @IsString()
   @IsNotEmpty()
-  productId: string;
+  productId!: string;
 
   @ApiPropertyOptional({
     description: 'The ID of the user if logged in',

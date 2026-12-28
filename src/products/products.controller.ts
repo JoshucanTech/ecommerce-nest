@@ -31,6 +31,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { Request } from 'express';
 import { Session } from '../auth/decorators/session-id.decorator';
 import { RedisService } from 'src/redis/redis.service';
 import { UserRole } from '@prisma/client';
@@ -161,7 +162,7 @@ export class ProductsController {
     description:
       'Forbidden - Insufficient permissions (vendor or admin role required)',
   })
-  create(@Body() createProductDto: CreateProductDto, @CurrentUser() user) {
+  create(@Body() createProductDto: CreateProductDto, @CurrentUser() user: any) {
     return this.productsService.create(createProductDto, user.id);
   }
 
@@ -177,7 +178,7 @@ export class ProductsController {
   })
   @ApiResponse({ status: 200, description: 'Returns vendor products' })
   getVendorProducts(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Query('vendorUserId') vendorUserId?: string,
   ) {
     let targetUserId: string | undefined;
@@ -412,8 +413,12 @@ export class ProductsController {
     // type: [ProductDto], // Replace with the actual DTO type returned
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getViewed(@Req() req, @Query('vendorSlug') vendorSlug?: string) {
-    const userId = req.user?.id;
+  getViewed(
+    @Req() req: Request,
+    @CurrentUser() user?: { id: string },
+    @Query('vendorSlug') vendorSlug?: string,
+  ) {
+    const userId = user?.id;
     // const sessionId = req.cookies['session_id']; // or generate if missing
     const sessionId =
       req?.headers['x-anonymous-id']?.toString() || 'sessionId-12345';
@@ -435,8 +440,8 @@ export class ProductsController {
   async recordRecentlyView(
     @Body()
     { productId, userId, sessionId }: RecordViewDto,
-    @CurrentUser() user,
-    @Req() req,
+    @CurrentUser() user: any,
+    @Req() req: Request,
   ) {
     userId = user?.id;
     sessionId = req?.headers['x-anonymous-id']?.toString();
@@ -447,7 +452,7 @@ export class ProductsController {
   @Session()
   @ApiOperation({ summary: 'Clear recently viewed products for this shopper' })
   @ApiResponse({ status: 200, description: 'Recently viewed products cleared' })
-  async clearRecentlyViewed(@CurrentUser() user, @Req() req) {
+  async clearRecentlyViewed(@CurrentUser() user: any, @Req() req: Request) {
     const userId = user?.id;
     const sessionId = req?.headers['x-anonymous-id']?.toString();
     return this.productsService.clearRecentlyViewed(userId, sessionId);
@@ -487,7 +492,7 @@ export class ProductsController {
   update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     return this.productsService.update(id, updateProductDto, user);
   }
@@ -505,7 +510,7 @@ export class ProductsController {
     description: 'Forbidden - Insufficient permissions',
   })
   @ApiResponse({ status: 404, description: 'Product not found' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(@Param('id') id: string, @CurrentUser() user: any) {
     return this.productsService.remove(id, user);
   }
 
@@ -513,8 +518,12 @@ export class ProductsController {
   @Public()
   // @UseGuards(OptionalJwtGuard)
   @Session()
-  addViewer(@Param('id') productId: string, @CurrentUser() user, @Req() req) {
-    const userId = req.user?.id || req.headers['x-anonymous-id']?.toString();
+  addViewer(
+    @Param('id') productId: string,
+    @CurrentUser() user: { id: string } | undefined,
+    @Req() req: Request,
+  ) {
+    const userId = user?.id || req.headers['x-anonymous-id']?.toString();
     // console.log('The user id for post addViewer is now aaa: ', req);
     console.log('user: ', user);
     // console.log('req: ', req);
@@ -531,8 +540,8 @@ export class ProductsController {
   // @Session()
   removeViewer(
     @Param('id') productId: string,
-    @CurrentUser() user,
-    @Req() req,
+    @CurrentUser() user: any,
+    @Req() req: Request,
   ) {
     const userId = user?.id || req?.headers['x-anonymous-id']?.toString();
     // console.log('The user id for post addViewer is now: ', req);

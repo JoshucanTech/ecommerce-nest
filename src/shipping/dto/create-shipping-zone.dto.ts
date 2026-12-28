@@ -13,10 +13,9 @@ export class CreateShippingZoneDto {
   @Matches(/^[A-Z]{2}$/, {
     message: 'Country code must be 2 uppercase letters',
   })
-  country: string;
+  country!: string;
 
   @ApiProperty({
-    example: 'California',
     description: 'Region/state within the country',
     required: false,
   })
@@ -39,5 +38,5 @@ export class CreateShippingZoneDto {
   })
   @IsString()
   @IsNotEmpty()
-  shippingId: string;
+  shippingId!: string;
 }

@@ -23,6 +23,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('ad-platform-configs')
 @Controller('ad-platform-configs')
@@ -40,7 +41,7 @@ export class AdPlatformConfigsController {
   })
   create(
     @Body() createAdPlatformConfigDto: CreateAdPlatformConfigDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adPlatformsService.create(createAdPlatformConfigDto, user);
   }
@@ -57,7 +58,7 @@ export class AdPlatformConfigsController {
   @ApiParam({ name: 'advertisementId', description: 'Advertisement ID' })
   findAllForAdvertisement(
     @Param('advertisementId') advertisementId: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adPlatformsService.findAllForAdvertisement(
       advertisementId,
@@ -73,7 +74,7 @@ export class AdPlatformConfigsController {
     description: 'Return the ad platform configuration.',
   })
   @ApiParam({ name: 'id', description: 'Ad Platform Configuration ID' })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.adPlatformsService.findOne(id, user);
   }
 
@@ -88,7 +89,7 @@ export class AdPlatformConfigsController {
   update(
     @Param('id') id: string,
     @Body() updateAdPlatformConfigDto: UpdateAdPlatformConfigDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adPlatformsService.update(id, updateAdPlatformConfigDto, user);
   }
@@ -101,7 +102,7 @@ export class AdPlatformConfigsController {
     description: 'The ad platform configuration has been successfully deleted.',
   })
   @ApiParam({ name: 'id', description: 'Ad Platform Configuration ID' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.adPlatformsService.remove(id, user);
   }
 
@@ -115,7 +116,7 @@ export class AdPlatformConfigsController {
     description: 'The ad platform configuration has been successfully synced.',
   })
   @ApiParam({ name: 'id', description: 'Ad Platform Configuration ID' })
-  sync(@Param('id') id: string, @CurrentUser() user) {
+  sync(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.adPlatformsService.syncWithPlatform(id, user);
   }
 }

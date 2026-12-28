@@ -9,7 +9,7 @@ export class UpdatePaymentStatusDto {
     example: PaymentStatus.COMPLETED,
   })
   @IsEnum(PaymentStatus)
-  status: PaymentStatus;
+  status!: PaymentStatus;
 
   @ApiPropertyOptional({
     description: 'Payment reference',

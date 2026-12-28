@@ -7,8 +7,8 @@ import { AdPlatform } from '@prisma/client';
 export class AdAnalyticsService {
   constructor(private prisma: PrismaService) {}
 
-  async getAdAnalytics(adId: string, query: AdAnalyticsQueryDto) {
-    // const { startDate, endDate, metrics = ["views", "clicks", "conversions"] } = query
+  async getAdAnalytics(user: { id: string; role: string }, query: AdAnalyticsQueryDto) {
+    const adId = user.id;
     const { startDate, endDate } = query;
 
     // Get analytics for the specified ad
@@ -107,7 +107,7 @@ export class AdAnalyticsService {
     });
 
     // Aggregate by ad
-    const adPerformance = {};
+    const adPerformance: Record<string, { adId: string; adTitle: string; adType: string; totalViews: number; totalClicks: number; totalConversions: number; totalSpend: number }> = {};
     analytics.forEach((record) => {
       if (!adPerformance[record.advertisementId]) {
         adPerformance[record.advertisementId] = {
@@ -341,7 +341,8 @@ export class AdAnalyticsService {
     return analyticsRecord;
   }
 
-  async getDashboardAnalytics(vendorId: string) {
+  async getDashboardAnalytics(user: { id: string; role: string }) {
+    const vendorId = user.id;
     // Get date range for last 30 days
     const endDate = new Date();
     const startDate = new Date();
@@ -401,7 +402,7 @@ export class AdAnalyticsService {
     );
 
     // Calculate daily metrics for charts
-    const dailyMetrics = {};
+    const dailyMetrics: Record<string, { date: string; views: number; clicks: number; conversions: number; spend: number }> = {};
 
     // Initialize daily metrics for each day in the range
     for (

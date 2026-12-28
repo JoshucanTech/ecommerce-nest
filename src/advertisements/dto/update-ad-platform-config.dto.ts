@@ -8,5 +8,5 @@ export class UpdateAdPlatformConfigDto extends PartialType(
 ) {
   @ApiProperty({ example: 'ad-platform-config-uuid' })
   @IsUUID()
-  id: string;
+  id!: string;
 }

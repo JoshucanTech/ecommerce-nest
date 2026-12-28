@@ -7,14 +7,14 @@ export class CreateDeliveryDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  orderId: string;
+  orderId!: string;
 
   @ApiProperty({
     description: 'Pickup address',
     example: '123 Vendor St, New York, NY 10001',
   })
   @IsString()
-  pickupAddress: string;
+  pickupAddress!: string;
 
   @ApiPropertyOptional({ description: 'Pickup latitude' })
   @IsOptional()
@@ -29,7 +29,7 @@ export class CreateDeliveryDto {
     example: '456 Customer Ave, New York, NY 10002',
   })
   @IsString()
-  deliveryAddress: string;
+  deliveryAddress!: string;
 
   @ApiPropertyOptional({ description: 'Delivery latitude' })
   @IsOptional()

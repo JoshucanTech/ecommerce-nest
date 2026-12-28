@@ -2,13 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class StateDto {
   @ApiProperty({ example: 'CA', description: 'State ISO code' })
-  isoCode: string;
+  isoCode!: string;
 
   @ApiProperty({ example: 'California', description: 'State name' })
-  name: string;
+  name!: string;
 
   @ApiProperty({ example: 'US', description: 'Parent country ISO code' })
-  countryCode: string;
+  countryCode!: string;
 
   @ApiPropertyOptional({ example: 'California', description: 'State name' })
   latitude?: string | null;

@@ -796,6 +796,10 @@ export class DeliveriesService {
         select: { totalAmount: true },
       });
 
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+
       const earnings = Math.max(order.totalAmount * 0.1, 5);
 
       await this.prisma.riderEarning.create({
@@ -823,7 +827,8 @@ export class DeliveriesService {
       throw new ForbiddenException('Only verified riders can view deliveries');
     }
 
-    if (!rider.currentLatitude || !rider.currentLongitude) {
+    const { currentLatitude, currentLongitude } = rider;
+    if (currentLatitude == null || currentLongitude == null) {
       throw new BadRequestException('Rider location not updated');
     }
 
@@ -848,18 +853,23 @@ export class DeliveriesService {
     });
 
     const deliveriesWithDistance = deliveries
-      .map((delivery) => {
+      .flatMap((delivery) => {
+        const { pickupLatitude, pickupLongitude } = delivery;
+        if (pickupLatitude === null || pickupLongitude === null) {
+          return [];
+        }
+
         const distance = calculateDistance(
-          rider.currentLatitude,
-          rider.currentLongitude,
-          delivery.pickupLatitude,
-          delivery.pickupLongitude,
+          currentLatitude,
+          currentLongitude,
+          pickupLatitude,
+          pickupLongitude,
         );
 
-        return {
+        return [{
           ...delivery,
           distance: Number.parseFloat(distance.toFixed(2)),
-        };
+        }];
       })
       .filter((d) => d.distance <= radius)
       .sort((a, b) => a.distance - b.distance);
@@ -941,7 +951,7 @@ export class DeliveriesService {
     isAdmin: boolean,
   ) {
     // Define valid status transitions
-    const validTransitions = {
+    const validTransitions: Record<DeliveryStatus, DeliveryStatus[]> = {
       [DeliveryStatus.PENDING]: [
         DeliveryStatus.ASSIGNED,
         DeliveryStatus.CANCELLED,

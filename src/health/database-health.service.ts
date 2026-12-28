@@ -98,15 +98,18 @@ export class DatabaseHealthService {
 
       return healthStatus;
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : undefined;
       const errorStatus = {
         status: 'unhealthy',
         timestamp: new Date().toISOString(),
-        error: error.message,
+        error: errorMessage,
       };
 
       this.logger.error(
-        `Database health check failed: ${error.message}`,
-        error.stack,
+        `Database health check failed: ${errorMessage}`,
+        errorStack,
       );
 
       return errorStatus;

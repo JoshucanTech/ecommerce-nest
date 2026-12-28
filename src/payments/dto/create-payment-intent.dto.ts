@@ -3,6 +3,7 @@ import {
   IsArray,
   IsObject,
   IsOptional,
+  IsNumber,
   IsString,
   ValidateNested,
 } from 'class-validator';
@@ -11,11 +12,11 @@ import { Type } from 'class-transformer';
 class PaymentIntentItemDto {
   @ApiProperty()
   @IsString()
-  productId: string;
+  productId!: string;
 
-  @ApiProperty()
-  @IsString()
-  quantity: number;
+  @ApiProperty({ type: Number })
+  @IsNumber()
+  quantity!: number;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -28,11 +29,11 @@ export class CreatePaymentIntentDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => PaymentIntentItemDto)
-  items: PaymentIntentItemDto[];
+  items!: PaymentIntentItemDto[];
 
   @ApiProperty()
   @IsObject()
-  shippingSelections: Record<string, string>;
+  shippingSelections!: Record<string, string>;
 
   @ApiPropertyOptional()
   @IsOptional()

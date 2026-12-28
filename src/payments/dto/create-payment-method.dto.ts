@@ -8,7 +8,7 @@ export class CreatePaymentMethodDto {
   })
   @IsString()
   @IsNotEmpty()
-  paymentMethodId: string;
+  paymentMethodId!: string;
 
   @ApiProperty({
     example: true,

@@ -34,11 +34,7 @@ export class RiderApplicationDocumentDto {
     'VEHICLE_REGISTRATION',
     'VEHICLE_INSURANCE',
   ])
-  type: string;
-
-  @ApiProperty({
-    description: 'Private authenticated verification document URL',
-  })
+  type!: string;
   @IsString()
   @IsUrl({ require_protocol: true, require_tld: false })
   @Matches(
@@ -47,17 +43,13 @@ export class RiderApplicationDocumentDto {
       message: 'Document URL must point to a private rider verification upload',
     },
   )
-  url: string;
+  url!: string;
 }
 
 export class CreateRiderApplicationDto {
-  @ApiProperty({
-    description: 'Vehicle type',
-    enum: VehicleType,
-    example: VehicleType.MOTORCYCLE,
-  })
+  @ApiProperty({ description: 'Vehicle type', enum: VehicleType })
   @IsEnum(VehicleType)
-  vehicleType: VehicleType;
+  vehicleType!: VehicleType;
 
   @ApiPropertyOptional({
     description: 'Vehicle plate number',
@@ -69,7 +61,7 @@ export class CreateRiderApplicationDto {
 
   @ApiProperty({ description: 'Driver license number', example: 'DL12345678' })
   @IsString()
-  licenseNumber: string;
+  licenseNumber!: string;
 
   @ApiProperty({
     description: 'Identity document URL',
@@ -77,43 +69,41 @@ export class CreateRiderApplicationDto {
   })
   @IsString()
   @IsUrl({ require_protocol: true, require_tld: false })
-  identityDocument: string;
+  identityDocument!: string;
 
-  @ApiProperty({ description: 'Applicant date of birth (must be at least 18)' })
+  @ApiProperty({ description: 'Applicant date of birth' })
   @IsDateString()
-  dateOfBirth: string;
+  dateOfBirth!: string;
 
   @ApiProperty({ description: 'Current residential address' })
   @IsString()
   @IsNotEmpty()
   @MinLength(8)
   @MaxLength(500)
-  residentialAddress: string;
+  residentialAddress!: string;
 
-  @ApiProperty({
-    description: 'Rider contact phone number in international format',
-  })
+  @ApiProperty({ description: 'Rider contact phone number' })
   @IsString()
   @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/)
-  contactPhone: string;
+  contactPhone!: string;
 
   @ApiProperty({ description: 'Emergency contact full name' })
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(150)
-  emergencyContactName: string;
+  emergencyContactName!: string;
 
   @ApiProperty({ description: 'Relationship to emergency contact' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(80)
-  emergencyContactRelationship: string;
+  emergencyContactRelationship!: string;
 
   @ApiProperty({ description: 'Emergency contact phone number' })
   @IsString()
   @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/)
-  emergencyContactPhone: string;
+  emergencyContactPhone!: string;
 
   @ApiPropertyOptional({
     description: 'Private rider KYC and vehicle verification documents',
@@ -127,8 +117,7 @@ export class CreateRiderApplicationDto {
   documents?: RiderApplicationDocumentDto[];
 
   @ApiPropertyOptional({
-    description:
-      'Accepted for legacy clients; authenticated user identity is authoritative.',
+    description: 'Authenticated user identity (optional)',
   })
   @IsOptional()
   @IsString()

@@ -172,7 +172,9 @@ export class DetailedExceptionFilter implements ExceptionFilter {
 
       return codeSnippet || `Code snippet not available (line ${lineNumber})`;
     } catch (error) {
-      return `Error reading code snippet: ${error.message}`;
+      const message =
+        error instanceof Error ? error.message : String(error);
+      return `Error reading code snippet: ${message}`;
     }
   }
 }

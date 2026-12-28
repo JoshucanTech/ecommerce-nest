@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { logPlatformError } from './ad-error.util';
 
 @Injectable()
 export class TwitterAdService {
@@ -58,10 +59,7 @@ export class TwitterAdService {
         status: 'ACTIVE',
       };
     } catch (error) {
-      this.logger.error(
-        `Error creating Twitter ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error creating Twitter ad', error);
       throw error;
     }
   }
@@ -109,10 +107,7 @@ export class TwitterAdService {
         status: adData.status || platformRef.status,
       };
     } catch (error) {
-      this.logger.error(
-        `Error updating Twitter ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error updating Twitter ad', error);
       throw error;
     }
   }
@@ -159,10 +154,7 @@ export class TwitterAdService {
         status: 'DELETED',
       };
     } catch (error) {
-      this.logger.error(
-        `Error deleting Twitter ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error deleting Twitter ad', error);
       throw error;
     }
   }
@@ -219,10 +211,7 @@ export class TwitterAdService {
         },
       };
     } catch (error) {
-      this.logger.error(
-        `Error getting Twitter ad stats: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error getting Twitter ad stats', error);
       throw error;
     }
   }
@@ -297,10 +286,7 @@ export class TwitterAdService {
         stats: stats.stats,
       };
     } catch (error) {
-      this.logger.error(
-        `Error syncing Twitter ad: ${error.message}`,
-        error.stack,
-      );
+      logPlatformError(this.logger, 'Error syncing Twitter ad', error);
       throw error;
     }
   }

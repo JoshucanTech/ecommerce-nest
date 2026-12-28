@@ -7,7 +7,7 @@ export class UserTokenDto {
     example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9_refresh...',
   })
   @IsString()
-  refreshToken: string;
+  refreshToken!: string;
 
   // @ApiProperty({
   //   description: "Access token",

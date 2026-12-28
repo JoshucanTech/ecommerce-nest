@@ -5,11 +5,13 @@ import { ShippingCalculationService } from '../shipping/shipping-calculation.ser
 export class ProductCalculatorService {
   constructor(private shippingCalculationService: ShippingCalculationService) {}
 
-  calculateProductRatings(reviews: any[]) {
+  calculateProductRatings(reviews: Array<{ rating: number | null }>) {
+    const ratings = reviews.flatMap((review) =>
+      review.rating === null ? [] : [review.rating],
+    );
     const avgRating =
-      reviews.length > 0
-        ? reviews.reduce((sum, review) => sum + review.rating, 0) /
-          reviews.length
+      ratings.length > 0
+        ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length
         : 0;
 
     // Calculate rating distribution
@@ -21,8 +23,11 @@ export class ProductCalculatorService {
       '5': 0,
     };
 
-    for (const review of reviews) {
-      ratingDistribution[review.rating]++;
+    for (const rating of ratings) {
+      if (rating >= 1 && rating <= 5) {
+        const ratingKey = String(rating) as keyof typeof ratingDistribution;
+        ratingDistribution[ratingKey]++;
+      }
     }
 
     return {
@@ -37,7 +42,11 @@ export class ProductCalculatorService {
     // Ensure flashSaleItems array exists before calling find
     const flashSaleItems = product.flashSaleItems || [];
     const activeFlashSale = flashSaleItems.find(
-      (item) => item.flashSale !== null,
+      (item: {
+        flashSale: { name: string; endDate: Date } | null;
+        flashSaleId: string;
+        discountPercentage: number;
+      }) => item.flashSale !== null,
     );
 
     const flashSalePrice = activeFlashSale
@@ -67,8 +76,10 @@ export class ProductCalculatorService {
     let shippingInfo = null;
     if (vendor.Shipping && vendor.Shipping.length > 0) {
       // Get the fastest/cheapest shipping option
-      const fastestShipping = vendor.Shipping.filter((s) => s.isActive).sort(
-        (a, b) => a.price - b.price,
+      const fastestShipping = vendor.Shipping.filter(
+        (shipping: { isActive: boolean }) => shipping.isActive,
+      ).sort(
+        (a: { price: number }, b: { price: number }) => a.price - b.price,
       )[0];
 
       if (fastestShipping) {

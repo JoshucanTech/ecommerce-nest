@@ -27,6 +27,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('categories')
 @Controller('categories')
@@ -122,7 +123,10 @@ export class CategoriesController {
     status: 403,
     description: 'Forbidden - Insufficient permissions (admin role required)',
   })
-  create(@CurrentUser() user, @Body() createCategoryDto: CreateCategoryDto) {
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() createCategoryDto: CreateCategoryDto,
+  ) {
     return this.categoriesService.create(user.id, createCategoryDto);
   }
 

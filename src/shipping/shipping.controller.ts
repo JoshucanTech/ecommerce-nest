@@ -26,23 +26,24 @@ import { UpdateShippingDto } from './dto/update-shipping.dto';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { ShippingCalculationService } from './shipping-calculation.service';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 class AssociateShippingDto {
-  shippingId: string;
+  shippingId!: string;
   priceOverride?: number;
   fulfillmentType?: 'MERCHANT' | 'PLATFORM' | 'PRIME';
 }
 
 class CalculateShippingDto {
-  shippingMethodId: string;
-  address: {
+  shippingMethodId!: string;
+  address!: {
     country: string;
     region?: string;
     postalCode?: string;
     city?: string;
   };
-  orderValue: number;
-  totalWeight: number;
+  orderValue!: number;
+  totalWeight!: number;
 }
 
 @ApiTags('Shipping')
@@ -114,9 +115,9 @@ export class ShippingController {
   async associateWithVendor(
     @Param('vendorId') vendorId: string,
     @Body() associateDto: AssociateShippingDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    // Vendors can only associate with their own vendorId unless they are admin
+    // Vendors can only associate shipping methods with their own vendor.
     if (user.role !== 'ADMIN' && user.vendorId !== vendorId) {
       throw new ForbiddenException('You can only modify your own vendor');
     }
@@ -148,7 +149,7 @@ export class ShippingController {
   async dissociateFromVendor(
     @Param('vendorId') vendorId: string,
     @Param('shippingId') shippingId: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     // Vendors can only dissociate from their own vendorId unless they are admin
     if (user.role !== 'ADMIN' && user.vendorId !== vendorId) {

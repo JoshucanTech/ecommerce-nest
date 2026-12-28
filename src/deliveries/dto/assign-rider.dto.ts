@@ -7,5 +7,5 @@ export class AssignRiderDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  riderId: string;
+  riderId!: string;
 }

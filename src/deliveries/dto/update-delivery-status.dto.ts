@@ -9,7 +9,7 @@ export class UpdateDeliveryStatusDto {
     example: DeliveryStatus.PICKED_UP,
   })
   @IsEnum(DeliveryStatus)
-  status: DeliveryStatus;
+  status!: DeliveryStatus;
 
   @ApiPropertyOptional({
     description: 'Notes',

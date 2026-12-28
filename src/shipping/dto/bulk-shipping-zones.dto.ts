@@ -12,5 +12,5 @@ export class BulkShippingZonesDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => CreateShippingZoneDto)
-  zones: CreateShippingZoneDto[];
+  zones!: CreateShippingZoneDto[];
 }

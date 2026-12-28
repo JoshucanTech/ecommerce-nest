@@ -291,10 +291,10 @@ export class AdPlatformsService {
     const updatedConfig = await this.prisma.adPlatformConfig.update({
       where: { id },
       data: {
-        platformAdId: result.platformAdId,
-        platformCampaignId: result.platformCampaignId,
-        platformStatus: result.platformStatus,
-        settings: result.settings,
+        platformAdId: (result as any).platformAdId,
+        platformCampaignId: (result as any).platformCampaignId,
+        platformStatus: (result as any).platformStatus,
+        settings: (result as any).settings,
       },
     });
 

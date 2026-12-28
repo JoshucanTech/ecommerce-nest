@@ -25,6 +25,7 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('notifications')
 @Controller('notifications')
@@ -53,7 +54,7 @@ export class NotificationsController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'unreadOnly', required: false, type: Boolean })
   findAll(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('unreadOnly') unreadOnly = false,
@@ -79,7 +80,7 @@ export class NotificationsController {
   @Get('unread-count')
   @ApiOperation({ summary: 'Get unread notifications count' })
   @ApiResponse({ status: 200, description: 'Return unread count' })
-  getUnreadCount(@CurrentUser() user) {
+  getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationsService.getUnreadCount(user.id);
   }
 
@@ -88,14 +89,17 @@ export class NotificationsController {
   @ApiResponse({ status: 200, description: 'Return the notification' })
   @ApiResponse({ status: 404, description: 'Notification not found' })
   @ApiParam({ name: 'id', description: 'Notification ID' })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.notificationsService.findOne(id, user.id);
   }
 
   @Patch('mark-all-read')
   @ApiOperation({ summary: 'Mark all notifications as read' })
   @ApiResponse({ status: 200, description: 'Notifications marked as read' })
-  markAllRead(@CurrentUser() user) {
+  markAllRead(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationsService.markAllRead(user.id);
   }
 
@@ -110,7 +114,7 @@ export class NotificationsController {
   update(
     @Param('id') id: string,
     @Body() updateNotificationDto: UpdateNotificationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.notificationsService.update(id, updateNotificationDto, user.id);
   }
@@ -123,7 +127,10 @@ export class NotificationsController {
   })
   @ApiResponse({ status: 404, description: 'Notification not found' })
   @ApiParam({ name: 'id', description: 'Notification ID' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.notificationsService.remove(id, user.id);
   }
 }

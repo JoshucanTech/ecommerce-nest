@@ -52,7 +52,7 @@ export class VendorsController {
     status: 200,
     description: 'Vendor profile updated successfully',
   })
-  updateProfile(@CurrentUser() user, @Body() updateVendorDto: UpdateVendorDto) {
+  updateProfile(@CurrentUser() user: any, @Body() updateVendorDto: UpdateVendorDto) {
     return this.vendorsService.updateProfile(user.id, updateVendorDto);
   }
 
@@ -60,7 +60,7 @@ export class VendorsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
-  getBranches(@CurrentUser() user, @Query('userId') userId?: string) {
+  getBranches(@CurrentUser() user: any, @Query('userId') userId?: string) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.vendorsService.getBranches(targetUserId);
   }
@@ -70,7 +70,7 @@ export class VendorsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
   addBranch(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Body() branchDto: VendorBranchDto,
     @Query('userId') userId?: string,
   ) {
@@ -83,7 +83,7 @@ export class VendorsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
   updateBranch(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @Body() branchDto: VendorBranchDto,
     @Query('userId') userId?: string,
@@ -97,7 +97,7 @@ export class VendorsController {
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
   deleteBranch(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @Query('userId') userId?: string,
   ) {
@@ -127,7 +127,7 @@ export class VendorsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
-  getDashboardStats(@CurrentUser() user, @Query('userId') userId?: string) {
+  getDashboardStats(@CurrentUser() user: any, @Query('userId') userId?: string) {
     const targetUserId = user.role === 'ADMIN' && userId ? userId : user.id;
     return this.vendorsService.getDashboardStats(targetUserId);
   }
@@ -137,7 +137,7 @@ export class VendorsController {
   @Roles(UserRole.VENDOR, UserRole.SUB_ADMIN, UserRole.ADMIN)
   @ApiBearerAuth()
   getVendorOrders(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('status') status?: string,
@@ -162,7 +162,7 @@ export class VendorsController {
   @ApiBearerAuth()
   apply(
     @Body() createVendorApplicationDto: CreateVendorApplicationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     return this.vendorsService.apply(createVendorApplicationDto, user.id);
   }
@@ -175,7 +175,7 @@ export class VendorsController {
     status: 200,
     description: 'Returns the current application or null',
   })
-  getMyApplication(@CurrentUser() user) {
+  getMyApplication(@CurrentUser() user: any) {
     return this.vendorsService.getApplicationByUserId(user.id);
   }
 
@@ -185,7 +185,7 @@ export class VendorsController {
   @ApiOperation({ summary: 'Update a vendor application returned for changes' })
   updateMyApplication(
     @Body() dto: CreateVendorApplicationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     return this.vendorsService.updateMyApplication(user.id, dto);
   }
@@ -195,7 +195,7 @@ export class VendorsController {
   @Roles(UserRole.ADMIN, UserRole.SUB_ADMIN)
   @ApiBearerAuth()
   getApplications(
-    @CurrentUser() user,
+    @CurrentUser() user: any,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('status') status?: string,
@@ -229,7 +229,7 @@ export class VendorsController {
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Approve a pending vendor application' })
-  approveApplication(@Param('id') id: string, @CurrentUser() user) {
+  approveApplication(@Param('id') id: string, @CurrentUser() user: any) {
     return this.vendorsService.approveApplication(id, user.id);
   }
 
@@ -241,7 +241,7 @@ export class VendorsController {
   rejectApplication(
     @Param('id') id: string,
     @Body() dto: RejectVendorApplicationDto,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     return this.vendorsService.rejectApplication(id, user.id, dto.notes);
   }
@@ -256,7 +256,7 @@ export class VendorsController {
   requestApplicationInfo(
     @Param('id') id: string,
     @Body() dto: RequestVendorApplicationInfoDto,
-    @CurrentUser() user,
+    @CurrentUser() user: any,
   ) {
     return this.vendorsService.requestApplicationInfo(id, user.id, dto.notes);
   }

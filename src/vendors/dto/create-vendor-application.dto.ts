@@ -31,44 +31,42 @@ export class VendorApplicationDocumentDto {
     'PROOF_OF_ADDRESS',
     'TAX_DOCUMENT',
   ])
-  type: string;
-
-  @ApiProperty({ description: 'Private authenticated document URL' })
+  type!: string;
   @IsString()
   @IsUrl({ require_protocol: true, require_tld: false })
-  url: string;
+  url!: string;
 }
 
 export class VendorApplicationAddressDto {
-  @ApiProperty({ example: '123 Market Street' })
+  @ApiProperty({ description: 'Street address', example: '123 Market Street' })
   @IsString()
   @MinLength(2)
   @MaxLength(160)
-  street: string;
+  street!: string;
 
-  @ApiProperty({ example: 'Lagos' })
+  @ApiProperty({ description: 'City', example: 'New York' })
   @IsString()
   @MinLength(2)
   @MaxLength(100)
-  city: string;
+  city!: string;
 
-  @ApiProperty({ example: 'Lagos State' })
+  @ApiProperty({ description: 'State or region', example: 'NY' })
   @IsString()
   @MinLength(2)
   @MaxLength(100)
-  state: string;
+  state!: string;
 
-  @ApiProperty({ example: '100001' })
+  @ApiProperty({ description: 'Postal code', example: '10001' })
   @IsString()
   @MinLength(2)
   @MaxLength(20)
-  postalCode: string;
+  postalCode!: string;
 
-  @ApiProperty({ example: 'Nigeria' })
+  @ApiProperty({ description: 'Country', example: 'USA' })
   @IsString()
   @MinLength(2)
   @MaxLength(100)
-  country: string;
+  country!: string;
 }
 
 export class CreateVendorApplicationDto {
@@ -84,35 +82,32 @@ export class CreateVendorApplicationDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  businessName: string;
+  businessName!: string;
 
   @ApiProperty({
-    description: 'Business email',
     example: 'contact@techgadgets.com',
   })
   @IsEmail()
   @MaxLength(254)
-  businessEmail: string;
+  businessEmail!: string;
 
-  @ApiProperty({ description: 'Business phone', example: '+1234567890' })
+  @ApiProperty({ example: '+1234567890' })
   @IsString()
   @Matches(/^[+()\d.\-\s]{7,30}$/)
-  businessPhone: string;
+  businessPhone!: string;
 
   @ApiProperty({
-    description: 'Business structure',
     enum: ['individual', 'llc', 'corporation', 'partnership', 'other'],
   })
   @IsIn(['individual', 'llc', 'corporation', 'partnership', 'other'])
-  businessType: string;
+  businessType!: string;
 
   @ApiProperty({
-    description: 'Business address',
     type: VendorApplicationAddressDto,
   })
   @ValidateNested()
   @Type(() => VendorApplicationAddressDto)
-  businessAddress: VendorApplicationAddressDto;
+  businessAddress!: VendorApplicationAddressDto;
 
   @ApiPropertyOptional({
     description: 'Business logo URL',
@@ -130,10 +125,9 @@ export class CreateVendorApplicationDto {
   @IsString()
   @MinLength(10)
   @MaxLength(2000)
-  description: string;
+  description!: string;
 
-  @ApiPropertyOptional({
-    description: 'Business website',
+  @ApiProperty({
     example: 'https://example.com',
   })
   @IsOptional()

@@ -17,7 +17,10 @@ async function bootstrap() {
 
   // Enable CORS with proper configuration for credentials
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allow?: boolean) => void,
+    ) => {
       if (!origin) {
         callback(null, true);
         return;
@@ -101,7 +104,7 @@ async function bootstrap() {
   });
 
   // Use PORT environment variable provided by Render, with fallback to 3000
-  const port = parseInt(process.env.PORT, 10) || 3000;
+  const port = Number.parseInt(process.env.PORT ?? '', 10) || 3000;
   // Bind to all interfaces (0.0.0.0) instead of localhost only for Render compatibility
   await app.listen(port, '0.0.0.0');
   console.log(`Application is running on: http://0.0.0.0:${port}`);

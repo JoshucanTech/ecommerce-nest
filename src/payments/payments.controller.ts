@@ -15,6 +15,8 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Request } from 'express';
+import { UserRole } from '@prisma/client';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -27,7 +29,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Create a payment intent for orders' })
   createPaymentIntent(
     @Body() createPaymentIntentDto: CreatePaymentIntentDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.paymentsService.createPaymentIntent(
       createPaymentIntentDto,
@@ -44,7 +46,7 @@ export class PaymentsController {
   verifyPayment(
     @Query('tx_ref') tx_ref: string,
     @Query('transaction_id') transaction_id: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.paymentsService.verifyPayment(tx_ref, transaction_id, user.id);
   }
@@ -55,7 +57,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Process a generic payment for various purposes' })
   processGenericPayment(
     @Body() genericPaymentDto: GenericPaymentDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.paymentsService.processGenericPayment(
       genericPaymentDto,

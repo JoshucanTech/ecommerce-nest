@@ -7,14 +7,14 @@ export class CreateCommentDto {
     example: 'This product looks great! Does it come in other colors?',
   })
   @IsString()
-  content: string;
+  content!: string;
 
   @ApiProperty({
     description: 'Product ID',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  productId: string;
+  productId!: string;
 
   @ApiPropertyOptional({
     description: 'Parent comment ID (for replies)',

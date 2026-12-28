@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreatePositionDto {
   @ApiProperty({ description: 'Position name', example: 'Regional Manager' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Position description' })
   @IsString()

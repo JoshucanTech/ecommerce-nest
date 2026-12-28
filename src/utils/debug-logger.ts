@@ -70,11 +70,15 @@ export class DebugLogger {
       // Find the first stack frame outside of this file and logger-related files
       const callerFrame =
         stack.find(
-          (frame) =>
-            frame.getFileName() &&
-            !frame.getFileName().includes('debug-logger') &&
-            !frame.getFileName().includes('node_modules') &&
-            frame.getFileName().includes('src'),
+          (frame) => {
+            const fileName = frame.getFileName();
+            return (
+              fileName !== null &&
+              !fileName.includes('debug-logger') &&
+              !fileName.includes('node_modules') &&
+              fileName.includes('src')
+            );
+          },
         ) || stack[2];
 
       if (callerFrame) {
@@ -128,7 +132,7 @@ export class DebugLogger {
 
       return snippet;
     } catch (error) {
-      return `Error reading file: ${error.message}`;
+      return `Error reading file: ${error instanceof Error ? error.message : String(error)}`;
     }
   }
 }

@@ -19,53 +19,53 @@ export class CreateShippingAddressDto {
     type: String,
   })
   @IsString()
-  street: string;
-
-  @ApiProperty({ description: 'First name', example: 'John' })
-  @IsString()
-  @MinLength(2)
-  firstName: string;
-
-  @ApiProperty({ description: 'Last name', example: 'Doe' })
-  @IsString()
-  @MinLength(2)
-  lastName: string;
+  street!: string;
 
   @ApiProperty({
-    description: 'City name',
+    description: 'First name',
+    example: 'John',
+  })
+  @IsString()
+  @MinLength(2)
+  firstName!: string;
+
+  @ApiProperty({
+    description: 'Last name',
+    example: 'Doe',
+  })
+  @IsString()
+  @MinLength(2)
+  lastName!: string;
+
+  @ApiProperty({
     example: 'New York',
     type: String,
   })
   @IsString()
-  city: string;
+  city!: string;
 
   @ApiProperty({
-    description: 'State or province',
     example: 'NY',
     type: String,
   })
   @IsString()
-  state: string;
+  state!: string;
 
   @ApiProperty({
-    description: 'Postal or ZIP code',
     example: '10001',
     type: String,
   })
   @IsString()
-  postalCode: string;
+  postalCode!: string;
 
   @ApiProperty({
-    description: 'Country name',
     example: 'USA',
     type: String,
   })
   @IsString()
-  country: string;
+  country!: string;
 
-  @ApiPropertyOptional({
-    description:
-      'Whether this address should be marked as the default shipping address',
+  @ApiProperty({
     example: false,
     type: Boolean,
   })

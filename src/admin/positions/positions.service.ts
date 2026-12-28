@@ -138,14 +138,12 @@ export class PositionsService {
     }
 
     // Transform permissions for easier consumption
+    const { _count, positionPermissions, ...rest } = position;
     const transformedPosition = {
-      ...position,
-      permissions: position.positionPermissions.map((pp) => pp.permission),
-      userCount: position._count.users,
+      ...rest,
+      permissions: positionPermissions.map((pp) => pp.permission),
+      userCount: _count.users,
     };
-
-    delete transformedPosition._count;
-    delete transformedPosition.positionPermissions;
 
     return transformedPosition;
   }

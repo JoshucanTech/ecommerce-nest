@@ -22,7 +22,7 @@ export class OrderItemDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsUUID()
-  productId: string;
+  productId!: string;
 
   @ApiProperty({
     description: 'Product Variant ID (optional)',
@@ -36,7 +36,7 @@ export class OrderItemDto {
   @ApiProperty({ description: 'Quantity', example: 2 })
   @IsNumber()
   @Min(1)
-  quantity: number;
+  quantity!: number;
 
   @ApiPropertyOptional({ description: 'Unit price', example: 10.99 })
   @IsNumber()
@@ -56,7 +56,7 @@ export class CreateOrderDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
-  items: OrderItemDto[];
+  items!: OrderItemDto[];
 
   @ApiPropertyOptional({
     description:
@@ -70,7 +70,7 @@ export class CreateOrderDto {
   @ApiProperty({ description: 'Payment method', example: 'CREDIT_CARD' })
   @IsString()
   @MinLength(1)
-  paymentMethod: string;
+  paymentMethod!: string;
 
   @ApiPropertyOptional({
     description: 'Address ID',

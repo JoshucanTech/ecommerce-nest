@@ -9,5 +9,5 @@ export class AssignPermissionsDto {
   })
   @IsArray()
   @IsString({ each: true })
-  permissionIds: string[];
+  permissionIds!: string[];
 }

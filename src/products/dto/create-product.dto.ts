@@ -15,21 +15,20 @@ export class CreateProductDto {
     example: 'Wireless Headphones for now',
   })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiProperty({
-    description: 'Product description',
     example: 'High-quality wireless headphones with noise cancellation',
   })
   @IsString()
-  description: string;
+  description!: string;
 
-  @ApiProperty({ description: 'Product price', example: 99.99 })
+  @ApiProperty({ example: 99.99 })
   @IsNumber()
   @Min(0)
-  price: number;
+  price!: number;
 
-  @ApiPropertyOptional({ description: 'Discounted price', example: 79.99 })
+  @ApiProperty({ example: 79.99 })
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -38,14 +37,13 @@ export class CreateProductDto {
   @ApiProperty({ description: 'Initial product quantity', example: 100 })
   @IsNumber()
   @Min(0)
-  quantity: number;
+  quantity!: number;
 
-  @ApiProperty({ description: 'Product SKU', example: 'WH-NC100-BLK' })
+  @ApiProperty({ example: 'WH-NC100-BLK' })
   @IsString()
-  sku: string;
+  sku!: string;
 
   @ApiProperty({
-    description: 'Product images URLs',
     type: [String],
     example: [
       'https://example.com/image1.jpg',
@@ -54,10 +52,9 @@ export class CreateProductDto {
   })
   @IsArray()
   @IsString({ each: true })
-  images: string[];
+  images!: string[];
 
   @ApiPropertyOptional({
-    description: 'Whether the product is published',
     default: false,
   })
   @IsOptional()
@@ -132,5 +129,5 @@ export class CreateProductDto {
   })
   @IsArray()
   @IsUUID(undefined, { each: true })
-  categoryIds: string[];
+  categoryIds!: string[];
 }

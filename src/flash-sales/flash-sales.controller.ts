@@ -25,6 +25,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('flash-sales')
 @Controller('flash-sales')
@@ -43,7 +44,10 @@ export class FlashSalesController {
     status: 403,
     description: 'Forbidden - Insufficient permissions',
   })
-  create(@Body() createFlashSaleDto: CreateFlashSaleDto, @CurrentUser() user) {
+  create(
+    @Body() createFlashSaleDto: CreateFlashSaleDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.flashSalesService.create(createFlashSaleDto, user.id);
   }
 
@@ -116,7 +120,7 @@ export class FlashSalesController {
   update(
     @Param('id') id: string,
     @Body() updateFlashSaleDto: UpdateFlashSaleDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.flashSalesService.update(id, updateFlashSaleDto, user);
   }
@@ -134,7 +138,10 @@ export class FlashSalesController {
     description: 'Forbidden - Insufficient permissions',
   })
   @ApiResponse({ status: 404, description: 'Flash sale not found' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.flashSalesService.remove(id, user);
   }
 }

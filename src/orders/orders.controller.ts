@@ -27,6 +27,7 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -41,7 +42,10 @@ export class OrdersController {
     status: 201,
     description: 'The order has been successfully created.',
   })
-  create(@Body() createOrderDto: CreateOrderDto, @CurrentUser() user) {
+  create(
+    @Body() createOrderDto: CreateOrderDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.ordersService.create(createOrderDto, user.id);
   }
 
@@ -57,7 +61,7 @@ export class OrdersController {
     description: 'Return all orders.',
   })
   findAll(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('status') status?: string,
@@ -88,7 +92,7 @@ export class OrdersController {
     description: 'Return all orders for the authenticated user.',
   })
   findMyOrders(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('status') status?: string,
@@ -116,7 +120,7 @@ export class OrdersController {
       'Return all orders for the authenticated user grouped by transaction reference.',
   })
   async findMyOrdersGrouped(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('paymentStatus') paymentStatus?: string,
@@ -141,7 +145,7 @@ export class OrdersController {
   })
   findByTransactionRef(
     @Param('transactionRef') transactionRef: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.ordersService.findByTransactionRef(transactionRef, user.id);
   }
@@ -154,7 +158,7 @@ export class OrdersController {
     status: 200,
     description: 'Return dashboard statistics.',
   })
-  getDashboardStats(@CurrentUser() user) {
+  getDashboardStats(@CurrentUser() user: AuthenticatedUser) {
     return this.ordersService.getDashboardStats(user.id);
   }
 
@@ -169,7 +173,10 @@ export class OrdersController {
     status: 404,
     description: 'Order not found.',
   })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.ordersService.findOne(id, user);
   }
 
@@ -184,7 +191,7 @@ export class OrdersController {
   updateOrderStatus(
     @Param('id') id: string,
     @Body() updateOrderStatusDto: UpdateOrderStatusDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.ordersService.updateStatus(id, updateOrderStatusDto, user);
   }

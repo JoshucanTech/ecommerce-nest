@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { CreateAdTargetingDto } from './dto/create-advertisement.dto';
 
 @ApiTags('ad-targeting')
@@ -38,7 +39,7 @@ export class AdTargetingController {
   @ApiParam({ name: 'advertisementId', description: 'Advertisement ID' })
   findOne(
     @Param('advertisementId') advertisementId: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adTargetingService.getTargeting(advertisementId);
   }
@@ -54,7 +55,7 @@ export class AdTargetingController {
   update(
     @Param('advertisementId') advertisementId: string,
     @Body() updateAdTargetingDto: CreateAdTargetingDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adTargetingService.updateTargeting(
       advertisementId,

@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRiderApplicationDto } from './dto/create-rider-application.dto';
 import { UpdateRiderApplicationDto } from './dto/update-rider-application.dto';
-import { ApplicationStatus, Prisma, VehicleType } from '@prisma/client';
+import { ApplicationStatus, Prisma, UserStatus, VehicleType } from '@prisma/client';
 import { calculateDistance } from '../utils/geo';
 
 @Injectable()
@@ -772,16 +772,16 @@ export class RidersService {
 
     // Handle status updates affecting User model
     if (status) {
-      let userStatus = undefined;
-      let riderStatus = undefined;
+      let userStatus: UserStatus | undefined = undefined;
+      let riderStatus: ApplicationStatus | undefined = undefined;
 
       if (status === 'suspended') {
-        userStatus = 'SUSPENDED';
+        userStatus = UserStatus.SUSPENDED;
       } else if (status === 'active') {
-        userStatus = 'ACTIVE';
-        riderStatus = 'APPROVED';
+        userStatus = UserStatus.ACTIVE;
+        riderStatus = ApplicationStatus.APPROVED;
       } else if (status === 'inactive') {
-        userStatus = 'INACTIVE';
+        userStatus = UserStatus.INACTIVE;
       }
 
       if (userStatus) {

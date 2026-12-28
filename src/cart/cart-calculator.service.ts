@@ -1,8 +1,35 @@
 import { Injectable } from '@nestjs/common';
 
+interface CartItemForCalculation {
+  id: string;
+  quantity: number;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    shortDescription: string | null;
+    images: string[];
+    price: number;
+    discountPrice: number | null;
+    vendorId: string;
+    vendor: { id: string; businessName: string; slug: string } | null;
+    flashSaleItems: {
+      discountPercentage: number;
+      flashSale: { isActive: boolean } | null;
+    }[];
+  };
+  productVariant: {
+    id: string;
+    color: string | null;
+    size: string | null;
+    price: number;
+    discountPrice: number | null;
+  } | null;
+}
+
 @Injectable()
 export class CartCalculatorService {
-  calculateCartItemPrice(item: any) {
+  calculateCartItemPrice(item: CartItemForCalculation) {
     const basePrice = item.productVariant?.price ?? item.product.price;
     const discountPrice =
       item.productVariant?.discountPrice ?? item.product.discountPrice;
@@ -20,7 +47,7 @@ export class CartCalculatorService {
     return flashSalePrice ?? price;
   }
 
-  calculateCartTotals(items: any[]) {
+  calculateCartTotals(items: CartItemForCalculation[]) {
     const processedItems = items.map((item) => {
       const finalPrice = this.calculateCartItemPrice(item);
 

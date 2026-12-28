@@ -33,6 +33,13 @@ import { LocalAuthGuard } from './guards/local-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
+import type { AuthenticatedUser } from './types/authenticated-user.type';
+import type { GoogleAuthUser } from './types/google-auth-user.type';
+import type { Request } from 'express';
+
+interface GoogleAuthRequest extends Request {
+  user: GoogleAuthUser;
+}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -268,7 +275,7 @@ export class AuthController {
   })
   refreshRoleAccessToken(
     @Body() userTokenDto: UserTokenDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.authService.refreshRoleAccessToken(user.id, userTokenDto);
   }
@@ -446,7 +453,7 @@ export class AuthController {
     },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getProfile(@CurrentUser() user) {
+  getProfile(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.getProfile(user.id);
   }
 
@@ -492,7 +499,10 @@ export class AuthController {
     },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  logout(@CurrentUser() user, @Body() body: { refreshToken: string }) {
+  logout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { refreshToken: string },
+  ) {
     return this.authService.logout(user.id, body.refreshToken);
   }
 
@@ -571,8 +581,8 @@ export class AuthController {
     },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  googleAuthRedirect(@Req() req) {
-    return this.authService.login(req.user);
+  googleAuthRedirect(@Req() req: GoogleAuthRequest) {
+    return this.authService.loginWithGoogle(req.user);
   }
 
   @Delete('delete-user/:id')

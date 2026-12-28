@@ -39,14 +39,14 @@ class ShippingMethodDto {
   })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({
     example: 5.99,
     description: 'Price for this shipping method',
   })
   @IsNumber()
-  price: number;
+  price!: number;
 
   @ApiProperty({
     example: '3-5 business days',
@@ -54,7 +54,7 @@ class ShippingMethodDto {
   })
   @IsString()
   @IsNotEmpty()
-  estimatedDelivery: string;
+  estimatedDelivery!: string;
 
   @ApiProperty({
     example: ['US', 'CA'],
@@ -93,11 +93,11 @@ export class ShippingZoneDto {
   })
   @IsString()
   @IsNotEmpty()
-  country: string;
+  country!: string;
 
   @ApiProperty({
     example: 'California',
-    description: 'Region/state',
+    description: 'Region or state',
     required: false,
   })
   @IsString()
@@ -175,7 +175,7 @@ export class CreateShippingDto {
   })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({
     example: 'Our standard shipping options',
@@ -192,7 +192,7 @@ export class CreateShippingDto {
   })
   @IsString()
   @IsNotEmpty()
-  processingTime: string;
+  processingTime!: string;
 
   @ApiProperty({
     type: [ShippingMethodDto],
@@ -201,7 +201,7 @@ export class CreateShippingDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ShippingMethodDto)
-  shippingMethods: ShippingMethodDto[];
+  shippingMethods!: ShippingMethodDto[];
 
   @ApiProperty({
     type: [ShippingZoneDto],
@@ -238,17 +238,16 @@ export class CreateShippingDto {
   })
   @IsString()
   @IsNotEmpty()
-  deliveryTime: string;
+  deliveryTime!: string;
 
   @ApiProperty({
     example: 5.99,
     description: 'Shipping price',
   })
   @IsNumber()
-  price: number;
+  price!: number;
 
   @ApiProperty({
-    example: 'vendor-id',
     description: 'Vendor ID (required for vendor-specific methods)',
     required: false,
   })

@@ -301,12 +301,13 @@ export class AdPaymentsService {
 
       return { success: true, event };
     } catch (error) {
+      const err = error as Error;
       this.logger.error(
-        `Error processing webhook: ${error.message}`,
-        error.stack,
+        `Error processing webhook: ${err.message}`,
+        err.stack,
       );
       throw new BadRequestException(
-        `Invalid webhook payload: ${error.message}`,
+        `Invalid webhook payload: ${err.message}`,
       );
     }
   }

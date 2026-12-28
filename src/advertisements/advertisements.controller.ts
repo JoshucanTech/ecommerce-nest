@@ -25,6 +25,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { AdStatus } from '@prisma/client';
 import { Public } from '../auth/decorators/public.decorator';
 
@@ -57,7 +58,7 @@ export class AdvertisementsController {
   })
   create(
     @Body() createAdvertisementDto: CreateAdvertisementDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.advertisementsService.create(createAdvertisementDto, user);
   }
@@ -74,7 +75,7 @@ export class AdvertisementsController {
   @ApiQuery({ name: 'status', required: false, enum: AdStatus })
   @ApiQuery({ name: 'vendorId', required: false })
   findAll(
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('status') status?: AdStatus,
@@ -101,7 +102,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  findOne(@Param('id') id: string, @CurrentUser() user) {
+  findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.findOne(id, user);
   }
 
@@ -120,7 +121,7 @@ export class AdvertisementsController {
   update(
     @Param('id') id: string,
     @Body() updateAdvertisementDto: UpdateAdvertisementDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.advertisementsService.update(id, updateAdvertisementDto, user);
   }
@@ -137,7 +138,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.remove(id, user);
   }
 
@@ -154,7 +155,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  submit(@Param('id') id: string, @CurrentUser() user) {
+  submit(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.updateStatus(
       id,
       AdStatus.PENDING_APPROVAL,
@@ -174,7 +175,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  approve(@Param('id') id: string, @CurrentUser() user) {
+  approve(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.updateStatus(id, AdStatus.ACTIVE, user);
   }
 
@@ -193,7 +194,7 @@ export class AdvertisementsController {
   reject(
     @Param('id') id: string,
     @Body('notes') notes: string,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.advertisementsService.rejectAdvertisement(id, notes, user);
   }
@@ -210,7 +211,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  pause(@Param('id') id: string, @CurrentUser() user) {
+  pause(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.updateStatus(id, AdStatus.PAUSED, user);
   }
 
@@ -226,7 +227,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  resume(@Param('id') id: string, @CurrentUser() user) {
+  resume(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.updateStatus(id, AdStatus.ACTIVE, user);
   }
 
@@ -242,7 +243,7 @@ export class AdvertisementsController {
     description: 'Advertisement not found.',
   })
   @ApiParam({ name: 'id', description: 'Advertisement ID' })
-  archive(@Param('id') id: string, @CurrentUser() user) {
+  archive(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.advertisementsService.updateStatus(id, AdStatus.ARCHIVED, user);
   }
 }

@@ -2,6 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+function errStack(e: unknown): string | undefined {
+  return e instanceof Error ? e.stack : undefined;
+}
+
 @Injectable()
 export class FacebookAdService {
   private readonly logger = new Logger(FacebookAdService.name);
@@ -17,25 +24,17 @@ export class FacebookAdService {
         `Creating Facebook ad for advertisement ID: ${advertisementId}`,
       );
 
-      // In a real implementation, this would use the Facebook Marketing API
-      // For now, we'll simulate the API call
-
-      // Get the advertisement details
       const advertisement = await this.prisma.advertisement.findUnique({
         where: { id: advertisementId },
-        include: {
-          targeting: true,
-        },
+        include: { targeting: true },
       });
 
       if (!advertisement) {
         throw new Error(`Advertisement with ID ${advertisementId} not found`);
       }
 
-      // Simulate Facebook API call
       const facebookAdId = `fb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
-      // Store the external ad reference
       await this.prisma.adPlatformReference.create({
         data: {
           advertisementId,
@@ -50,17 +49,9 @@ export class FacebookAdService {
         },
       });
 
-      return {
-        success: true,
-        platform: 'FACEBOOK',
-        externalId: facebookAdId,
-        status: 'ACTIVE',
-      };
+      return { success: true, platform: 'FACEBOOK', externalId: facebookAdId, status: 'ACTIVE' };
     } catch (error) {
-      this.logger.error(
-        `Error creating Facebook ad: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error creating Facebook ad: ${errMsg(error)}`, errStack(error));
       throw error;
     }
   }
@@ -71,12 +62,8 @@ export class FacebookAdService {
         `Updating Facebook ad for advertisement ID: ${advertisementId}`,
       );
 
-      // Get the platform reference
       const platformRef = await this.prisma.adPlatformReference.findFirst({
-        where: {
-          advertisementId,
-          platform: 'FACEBOOK',
-        },
+        where: { advertisementId, platform: 'FACEBOOK' },
       });
 
       if (!platformRef) {
@@ -85,10 +72,6 @@ export class FacebookAdService {
         );
       }
 
-      // In a real implementation, this would use the Facebook Marketing API
-      // For now, we'll simulate the API call
-
-      // Update the platform reference
       await this.prisma.adPlatformReference.update({
         where: { id: platformRef.id },
         data: {
@@ -101,17 +84,9 @@ export class FacebookAdService {
         },
       });
 
-      return {
-        success: true,
-        platform: 'FACEBOOK',
-        externalId: platformRef.externalId,
-        status: adData.status || platformRef.status,
-      };
+      return { success: true, platform: 'FACEBOOK', externalId: platformRef.externalId, status: adData.status || platformRef.status };
     } catch (error) {
-      this.logger.error(
-        `Error updating Facebook ad: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error updating Facebook ad: ${errMsg(error)}`, errStack(error));
       throw error;
     }
   }
@@ -122,12 +97,8 @@ export class FacebookAdService {
         `Deleting Facebook ad for advertisement ID: ${advertisementId}`,
       );
 
-      // Get the platform reference
       const platformRef = await this.prisma.adPlatformReference.findFirst({
-        where: {
-          advertisementId,
-          platform: 'FACEBOOK',
-        },
+        where: { advertisementId, platform: 'FACEBOOK' },
       });
 
       if (!platformRef) {
@@ -136,10 +107,6 @@ export class FacebookAdService {
         );
       }
 
-      // In a real implementation, this would use the Facebook Marketing API
-      // For now, we'll simulate the API call
-
-      // Update the platform reference to DELETED status
       await this.prisma.adPlatformReference.update({
         where: { id: platformRef.id },
         data: {
@@ -151,17 +118,9 @@ export class FacebookAdService {
         },
       });
 
-      return {
-        success: true,
-        platform: 'FACEBOOK',
-        externalId: platformRef.externalId,
-        status: 'DELETED',
-      };
+      return { success: true, platform: 'FACEBOOK', externalId: platformRef.externalId, status: 'DELETED' };
     } catch (error) {
-      this.logger.error(
-        `Error deleting Facebook ad: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error deleting Facebook ad: ${errMsg(error)}`, errStack(error));
       throw error;
     }
   }
@@ -172,12 +131,8 @@ export class FacebookAdService {
         `Getting Facebook ad stats for advertisement ID: ${advertisementId}`,
       );
 
-      // Get the platform reference
       const platformRef = await this.prisma.adPlatformReference.findFirst({
-        where: {
-          advertisementId,
-          platform: 'FACEBOOK',
-        },
+        where: { advertisementId, platform: 'FACEBOOK' },
       });
 
       if (!platformRef) {
@@ -186,14 +141,10 @@ export class FacebookAdService {
         );
       }
 
-      // In a real implementation, this would use the Facebook Marketing API
-      // For now, we'll simulate the API response
-
-      // Generate random stats for demonstration
       const impressions = Math.floor(Math.random() * 10000);
-      const clicks = Math.floor(impressions * (Math.random() * 0.1)); // CTR up to 10%
-      const conversions = Math.floor(clicks * (Math.random() * 0.2)); // Conversion rate up to 20%
-      const spend = Number.parseFloat((clicks * 0.5).toFixed(2)); // $0.50 per click
+      const clicks = Math.floor(impressions * (Math.random() * 0.1));
+      const conversions = Math.floor(clicks * (Math.random() * 0.2));
+      const spend = Number.parseFloat((clicks * 0.5).toFixed(2));
 
       return {
         platform: 'FACEBOOK',
@@ -204,18 +155,13 @@ export class FacebookAdService {
           conversions,
           spend,
           ctr: Number.parseFloat(((clicks / impressions) * 100).toFixed(2)),
-          conversionRate: Number.parseFloat(
-            ((conversions / clicks) * 100).toFixed(2),
-          ),
+          conversionRate: Number.parseFloat(((conversions / clicks) * 100).toFixed(2)),
           cpc: Number.parseFloat((spend / clicks).toFixed(2)),
           cpa: Number.parseFloat((spend / conversions).toFixed(2)),
         },
       };
     } catch (error) {
-      this.logger.error(
-        `Error getting Facebook ad stats: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error getting Facebook ad stats: ${errMsg(error)}`, errStack(error));
       throw error;
     }
   }
@@ -226,12 +172,8 @@ export class FacebookAdService {
         `Syncing Facebook ad for advertisement ID: ${advertisementId}`,
       );
 
-      // Get the platform reference
       const platformRef = await this.prisma.adPlatformReference.findFirst({
-        where: {
-          advertisementId,
-          platform: 'FACEBOOK',
-        },
+        where: { advertisementId, platform: 'FACEBOOK' },
       });
 
       if (!platformRef) {
@@ -240,10 +182,6 @@ export class FacebookAdService {
         );
       }
 
-      // In a real implementation, this would fetch the latest ad data from Facebook Marketing API
-      // For now, we'll simulate the API call
-
-      // Get the advertisement details
       const advertisement = await this.prisma.advertisement.findUnique({
         where: { id: advertisementId },
       });
@@ -252,8 +190,7 @@ export class FacebookAdService {
         throw new Error(`Advertisement with ID ${advertisementId} not found`);
       }
 
-      // Simulate fetching updated data from Facebook
-      const updatedStatus = Math.random() > 0.9 ? 'PAUSED' : 'ACTIVE'; // Occasionally show as paused
+      const updatedStatus = Math.random() > 0.9 ? 'PAUSED' : 'ACTIVE';
       const metadata = platformRef.metadata as Record<string, any>;
       const updatedMetadata = {
         ...metadata,
@@ -264,16 +201,11 @@ export class FacebookAdService {
         frequency: Number.parseFloat((Math.random() * 5 + 1).toFixed(2)),
       };
 
-      // Update the platform reference with the latest data
       await this.prisma.adPlatformReference.update({
         where: { id: platformRef.id },
-        data: {
-          status: updatedStatus,
-          metadata: updatedMetadata,
-        },
+        data: { status: updatedStatus, metadata: updatedMetadata },
       });
 
-      // Fetch the latest stats
       const stats = await this.getFacebookAdStats(advertisementId);
 
       return {
@@ -285,10 +217,7 @@ export class FacebookAdService {
         stats: stats.stats,
       };
     } catch (error) {
-      this.logger.error(
-        `Error syncing Facebook ad: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Error syncing Facebook ad: ${errMsg(error)}`, errStack(error));
       throw error;
     }
   }

@@ -23,6 +23,7 @@ import { UpdateCommentDto } from './dto/update-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 
 @ApiTags('comments')
 @Controller('comments')
@@ -40,7 +41,10 @@ export class CommentsController {
     status: 404,
     description: 'Product or parent comment not found',
   })
-  create(@Body() createCommentDto: CreateCommentDto, @CurrentUser() user) {
+  create(
+    @Body() createCommentDto: CreateCommentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     return this.commentsService.create(createCommentDto, user.id);
   }
 
@@ -124,7 +128,7 @@ export class CommentsController {
   update(
     @Param('id') id: string,
     @Body() updateCommentDto: UpdateCommentDto,
-    @CurrentUser() user,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.commentsService.update(id, updateCommentDto, user);
   }
@@ -141,7 +145,7 @@ export class CommentsController {
     description: 'Forbidden - Not the comment owner or admin',
   })
   @ApiResponse({ status: 404, description: 'Comment not found' })
-  remove(@Param('id') id: string, @CurrentUser() user) {
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.commentsService.remove(id, user);
   }
 }

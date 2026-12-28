@@ -7,5 +7,5 @@ export class ModerateTestimonialDto {
     example: true,
   })
   @IsBoolean()
-  approved: boolean;
+  approved!: boolean;
 }

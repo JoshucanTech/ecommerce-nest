@@ -7,20 +7,20 @@ import {
   IsUUID,
   IsJSON,
 } from 'class-validator';
-import { AdPlatform } from '@prisma/client';
+import { AdPlatform, Prisma } from '@prisma/client';
 
 export class CreateAdPlatformConfigDto {
   @ApiProperty({ example: 'advertisement-uuid' })
   @IsString()
-  advertisementId: string;
+  advertisementId!: string;
 
   @ApiProperty({ example: 'ad config name' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiProperty({ enum: AdPlatform, example: AdPlatform.FACEBOOK })
   @IsEnum(AdPlatform)
-  platform: AdPlatform;
+  platform!: AdPlatform;
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
@@ -50,5 +50,5 @@ export class CreateAdPlatformConfigDto {
     },
   })
   @IsJSON()
-  config: {};
+  config!: Prisma.InputJsonValue;
 }

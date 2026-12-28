@@ -1,5 +1,15 @@
 import { RedisService } from './redis.service';
 
+type RedisCacheService = Pick<
+  RedisService,
+  'isRedisConnected' | 'invalidateCachePattern'
+>;
+type RedisCacheContext = {
+  redisService?: RedisCacheService;
+  cacheService?: RedisCacheService;
+  redis?: RedisCacheService;
+};
+
 /**
  * Cache invalidation decorator for service methods that modify data
  * @param keyPatterns Array of cache key patterns to invalidate
@@ -12,7 +22,7 @@ export function CacheInvalidate(...keyPatterns: string[]) {
   ) {
     const method = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (this: RedisCacheContext, ...args: any[]) {
       // Get the Redis service instance
       const redisService = this.redisService || this.cacheService || this.redis;
 

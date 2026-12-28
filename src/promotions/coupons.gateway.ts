@@ -23,7 +23,7 @@ export class CouponsGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: Server;
+  server!: Server;
 
   private logger = new Logger('CouponsGateway');
   private connectedClients = new Set<string>();
@@ -66,7 +66,9 @@ export class CouponsGateway
       // Join general coupons broadcast room
       client.join('coupons:global');
     } catch (error) {
-      this.logger.error(`Error during connection: ${error.message}`);
+      this.logger.error(
+        `Error during connection: ${this.getErrorMessage(error)}`,
+      );
     }
   }
 
@@ -136,5 +138,9 @@ export class CouponsGateway
     if (data.vendorId) {
       this.server.to(`vendor:${data.vendorId}`).emit('coupon:deleted', data);
     }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 }

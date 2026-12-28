@@ -1,5 +1,15 @@
 import { RedisService } from './redis.service';
 
+type RedisCacheService = Pick<
+  RedisService,
+  'isRedisConnected' | 'getCacheRaw' | 'setCacheRaw'
+>;
+type RedisCacheContext = {
+  redisService?: RedisCacheService;
+  cacheService?: RedisCacheService;
+  redis?: RedisCacheService;
+};
+
 /**
  * Cache decorator for service methods
  * @param ttl Time to live in seconds (default: 300 seconds / 5 minutes)
@@ -13,7 +23,7 @@ export function Cacheable(ttl: number = 300, keyPrefix?: string) {
   ) {
     const method = descriptor.value;
 
-    descriptor.value = async function (...args: any[]) {
+    descriptor.value = async function (this: RedisCacheContext, ...args: any[]) {
       // Get the Redis service instance
       const redisService = this.redisService || this.cacheService || this.redis;
 

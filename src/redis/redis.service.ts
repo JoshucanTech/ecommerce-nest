@@ -11,7 +11,7 @@ export class RedisService {
 
   constructor() {
     const redisHost = process.env.REDIS_HOST || 'localhost';
-    const redisPort = parseInt(process.env.REDIS_PORT, 10) || 6379;
+    const redisPort = parseInt(process.env.REDIS_PORT ?? '', 10) || 6379;
     const redisPassword = process.env.REDIS_PASSWORD || undefined;
     const redisUrl = process.env.REDIS_URL || undefined;
 
@@ -27,7 +27,7 @@ export class RedisService {
     }
 
     const redisOptions = {
-      retryStrategy: (times) => {
+      retryStrategy: (times: number) => {
         this.logger.warn(`Redis connection attempt ${times} failed`);
         // Exponential backoff, max 30 seconds
         const delay = Math.min(times * 1000, 30000);
@@ -38,7 +38,7 @@ export class RedisService {
       maxRetriesPerRequest: this.isDevelopment ? 2 : 5, // Fewer retries in development
       lazyConnect: true,
       keepAlive: 10000,
-      reconnectOnError: (err) => {
+      reconnectOnError: (err: Error) => {
         this.logger.error('Redis reconnectOnError:', err.message);
         return true;
       },
@@ -96,7 +96,10 @@ export class RedisService {
       // Connect asynchronously without blocking
       this.connectAsync();
     } catch (error) {
-      this.logger.error('Failed to initialize Redis client:', error.message);
+      this.logger.error(
+        'Failed to initialize Redis client:',
+        this.getErrorMessage(error),
+      );
       if (this.isDevelopment) {
         this.logger.log(
           'Redis disabled in development mode due to initialization error',
@@ -108,7 +111,8 @@ export class RedisService {
 
   private async connectAsync() {
     // Skip connecting if we don't have a client (initialization failed)
-    if (!this.client) {
+    const client = this.client;
+    if (!client) {
       return;
     }
 
@@ -116,12 +120,12 @@ export class RedisService {
       // Don't block the application startup
       setTimeout(async () => {
         try {
-          await this.client.connect();
+          await client.connect();
           this.logger.log('Redis connection established');
         } catch (error) {
           this.logger.error(
             'Failed to establish Redis connection:',
-            error.message,
+            this.getErrorMessage(error),
           );
           if (this.isDevelopment) {
             this.logger.log('Application will continue running without Redis');
@@ -129,7 +133,10 @@ export class RedisService {
         }
       }, 0);
     } catch (error) {
-      this.logger.error('Error initiating Redis connection:', error.message);
+      this.logger.error(
+        'Error initiating Redis connection:',
+        this.getErrorMessage(error),
+      );
       if (this.isDevelopment) {
         this.logger.log('Application will continue running without Redis');
       }
@@ -141,7 +148,8 @@ export class RedisService {
    */
   isRedisConnected(): boolean {
     // Check both our flag and the actual client status
-    return this.isConnected && this.client && this.client.status === 'ready';
+    return this.isConnected && this.client !== null &&
+      this.client.status === 'ready';
   }
 
   /**
@@ -149,7 +157,7 @@ export class RedisService {
    */
   getRedisInfo(): { host: string; port: number; connected: boolean } {
     const redisHost = process.env.REDIS_HOST || 'localhost';
-    const redisPort = parseInt(process.env.REDIS_PORT, 10) || 6379;
+    const redisPort = parseInt(process.env.REDIS_PORT ?? '', 10) || 6379;
 
     return {
       host: redisHost,
@@ -173,35 +181,44 @@ export class RedisService {
   }
 
   async addViewer(productId: string, userId: string) {
-    if (!this.checkConnection()) return;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return;
 
     try {
-      await this.client.sadd(`product:${productId}:viewers`, userId);
-      await this.client.expire(`product:${productId}:viewers`, 300); // auto-expire in 5 min
+      await client.sadd(`product:${productId}:viewers`, userId);
+      await client.expire(`product:${productId}:viewers`, 300); // auto-expire in 5 min
     } catch (error) {
-      this.logger.error('Error adding viewer to Redis:', error.message);
+      this.logger.error(
+        'Error adding viewer to Redis:',
+        this.getErrorMessage(error),
+      );
     }
   }
 
   async removeViewer(productId: string, userId: string) {
-    if (!this.checkConnection()) return;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return;
 
     try {
-      await this.client.srem(`product:${productId}:viewers`, userId);
+      await client.srem(`product:${productId}:viewers`, userId);
     } catch (error) {
-      this.logger.error('Error removing viewer from Redis:', error.message);
+      this.logger.error(
+        'Error removing viewer from Redis:',
+        this.getErrorMessage(error),
+      );
     }
   }
 
   async getViewerCount(productId: string): Promise<number> {
-    if (!this.checkConnection()) return 0;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return 0;
 
     try {
-      return await this.client.scard(`product:${productId}:viewers`);
+      return await client.scard(`product:${productId}:viewers`);
     } catch (error) {
       this.logger.error(
         'Error getting viewer count from Redis:',
-        error.message,
+        this.getErrorMessage(error),
       );
       return 0;
     }
@@ -209,45 +226,58 @@ export class RedisService {
 
   // Added methods for CacheService to use
   async get(key: string): Promise<string | null> {
-    if (!this.checkConnection()) return null;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return null;
 
     try {
-      return await this.client.get(key);
+      return await client.get(key);
     } catch (error) {
-      this.logger.error(`Error getting key ${key} from Redis:`, error.message);
+      this.logger.error(
+        `Error getting key ${key} from Redis:`,
+        this.getErrorMessage(error),
+      );
       return null;
     }
   }
 
   async setex(key: string, ttl: number, value: string): Promise<void> {
-    if (!this.checkConnection()) return;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return;
 
     try {
-      await this.client.setex(key, ttl, value);
+      await client.setex(key, ttl, value);
     } catch (error) {
-      this.logger.error(`Error setting key ${key} in Redis:`, error.message);
+      this.logger.error(
+        `Error setting key ${key} in Redis:`,
+        this.getErrorMessage(error),
+      );
     }
   }
 
   async del(...keys: string[]): Promise<void> {
-    if (!this.checkConnection()) return;
+    const client = this.client;
+    if (!client || !this.checkConnection()) return;
 
     try {
-      await this.client.del(...keys);
+      await client.del(...keys);
     } catch (error) {
-      this.logger.error(`Error deleting keys from Redis:`, error.message);
+      this.logger.error(
+        'Error deleting keys from Redis:',
+        this.getErrorMessage(error),
+      );
     }
   }
 
   async keys(pattern: string): Promise<string[]> {
-    if (!this.checkConnection()) return [];
+    const client = this.client;
+    if (!client || !this.checkConnection()) return [];
 
     try {
-      return await this.client.keys(pattern);
+      return await client.keys(pattern);
     } catch (error) {
       this.logger.error(
         `Error getting keys with pattern ${pattern} from Redis:`,
-        error.message,
+        this.getErrorMessage(error),
       );
       return [];
     }
@@ -260,15 +290,19 @@ export class RedisService {
    * @returns Parsed value or null if not found
    */
   async getCache<T>(key: string): Promise<T | null> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return null;
     }
 
     try {
-      const value = await this.client.get(key);
+      const value = await client.get(key);
       return value ? JSON.parse(value) : null;
     } catch (error) {
-      this.logger.error(`Error getting cache key ${key}:`, error.message);
+      this.logger.error(
+        `Error getting cache key ${key}:`,
+        this.getErrorMessage(error),
+      );
       return null;
     }
   }
@@ -279,14 +313,18 @@ export class RedisService {
    * @returns String value or null if not found
    */
   async getCacheRaw(key: string): Promise<string | null> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return null;
     }
 
     try {
-      return await this.client.get(key);
+      return await client.get(key);
     } catch (error) {
-      this.logger.error(`Error getting raw cache key ${key}:`, error.message);
+      this.logger.error(
+        `Error getting raw cache key ${key}:`,
+        this.getErrorMessage(error),
+      );
       return null;
     }
   }
@@ -298,14 +336,18 @@ export class RedisService {
    * @param ttl Time to live in seconds (default: 300 seconds / 5 minutes)
    */
   async setCache<T>(key: string, value: T, ttl: number = 300): Promise<void> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return;
     }
 
     try {
-      await this.client.setex(key, ttl, JSON.stringify(value));
+      await client.setex(key, ttl, JSON.stringify(value));
     } catch (error) {
-      this.logger.error(`Error setting cache key ${key}:`, error.message);
+      this.logger.error(
+        `Error setting cache key ${key}:`,
+        this.getErrorMessage(error),
+      );
     }
   }
 
@@ -320,14 +362,18 @@ export class RedisService {
     value: string,
     ttl: number = 300,
   ): Promise<void> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return;
     }
 
     try {
-      await this.client.setex(key, ttl, value);
+      await client.setex(key, ttl, value);
     } catch (error) {
-      this.logger.error(`Error setting raw cache key ${key}:`, error.message);
+      this.logger.error(
+        `Error setting raw cache key ${key}:`,
+        this.getErrorMessage(error),
+      );
     }
   }
 
@@ -336,14 +382,18 @@ export class RedisService {
    * @param key Cache key
    */
   async delCache(key: string): Promise<void> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return;
     }
 
     try {
-      await this.client.del(key);
+      await client.del(key);
     } catch (error) {
-      this.logger.error(`Error deleting cache key ${key}:`, error.message);
+      this.logger.error(
+        `Error deleting cache key ${key}:`,
+        this.getErrorMessage(error),
+      );
     }
   }
 
@@ -352,20 +402,25 @@ export class RedisService {
    * @param pattern Pattern to match keys (e.g., 'order:*')
    */
   async invalidateCachePattern(pattern: string): Promise<void> {
-    if (!this.checkConnection()) {
+    const client = this.client;
+    if (!client || !this.checkConnection()) {
       return;
     }
 
     try {
-      const keys = await this.client.keys(`${pattern}*`);
+      const keys = await client.keys(`${pattern}*`);
       if (keys.length > 0) {
-        await this.client.del(...keys);
+        await client.del(...keys);
       }
     } catch (error) {
       this.logger.error(
         `Error invalidating cache pattern ${pattern}:`,
-        error.message,
+        this.getErrorMessage(error),
       );
     }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 }

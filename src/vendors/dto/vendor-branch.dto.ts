@@ -12,25 +12,17 @@ export class VendorBranchDto {
 
   @ApiProperty({ description: 'Street address', example: '123 Business St' })
   @IsString()
-  street: string;
-
-  @ApiProperty({ description: 'City', example: 'New York' })
+  street!: string;
   @IsString()
-  city: string;
-
-  @ApiProperty({ description: 'State', example: 'NY' })
+  city!: string;
   @IsString()
-  state: string;
-
-  @ApiProperty({ description: 'Postal code', example: '10001' })
+  state!: string;
   @IsString()
-  postalCode: string;
-
-  @ApiProperty({ description: 'Country', example: 'USA' })
+  postalCode!: string;
   @IsString()
-  country: string;
+  country!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Is this the default branch?',
     example: false,
   })

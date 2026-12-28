@@ -5,5 +5,5 @@ export class UpdateCartItemDto {
   @ApiProperty({ description: 'New quantity', example: 2 })
   @IsInt()
   @Min(1)
-  quantity: number;
+  quantity!: number;
 }

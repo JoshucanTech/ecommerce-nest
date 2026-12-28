@@ -8,5 +8,5 @@ export class CreateTicketResponseDto {
   })
   @IsString()
   @IsNotEmpty()
-  content: string;
+  content!: string;
 }

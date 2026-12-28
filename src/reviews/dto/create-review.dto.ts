@@ -16,13 +16,13 @@ export class CreateReviewDto {
     example: '123e4567-e89b-12d3-a456-426614174000',
   })
   @IsString()
-  productId: string;
+  productId!: string;
 
   @ApiProperty({ description: 'Rating (1-5)', example: 4 })
   @IsInt()
   @Min(1)
   @Max(5)
-  rating: number;
+  rating!: number;
 
   @ApiPropertyOptional({
     description: 'Review comment',

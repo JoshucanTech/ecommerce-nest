@@ -9,5 +9,5 @@ export class AssignPositionsDto {
   })
   @IsArray()
   @IsString({ each: true })
-  positionIds: string[];
+  positionIds!: string[];
 }
