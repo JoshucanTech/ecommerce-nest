@@ -4,11 +4,10 @@ import { AppService } from './app.service';
 import { ScheduleModule } from '@nestjs/schedule';
 //
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD, APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ValidationPipe } from '@nestjs/common';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -34,7 +33,6 @@ import { LocationsModule } from './locations/locations.module';
 import { HealthModule } from './health/health.module';
 import { MessagesModule } from './messages/messages.module';
 import { RequestLoggerMiddleware } from './middleware/request-logger.middleware';
-import { ValidationExceptionFilter } from './exceptions/validation-exception.filter';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { UploadsModule } from './uploads/uploads.module';
@@ -82,7 +80,10 @@ import { AdminModule } from './admin/admin.module';
       serveRoot: '/uploads',
     }),
   ],
-  controllers: [AppController, TestController],
+  controllers:
+    process.env.NODE_ENV === 'production'
+      ? [AppController]
+      : [AppController, TestController],
   providers: [
     AppService,
     {
@@ -92,14 +93,6 @@ import { AdminModule } from './admin/admin.module';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
-    },
-    {
-      provide: APP_PIPE,
-      useClass: ValidationPipe,
-    },
-    {
-      provide: APP_FILTER,
-      useClass: ValidationExceptionFilter,
     },
   ],
 })

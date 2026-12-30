@@ -50,6 +50,13 @@ export class UpdateVendorDto {
   businessLogo?: string;
 
   @ApiPropertyOptional({
+    description: 'Cloudinary public ID for the business logo',
+  })
+  @IsOptional()
+  @IsString()
+  businessLogoPublicId?: string;
+
+  @ApiPropertyOptional({
     description: 'Business description',
     example: 'Premium tech gadgets and accessories for professionals.',
   })
@@ -82,6 +89,13 @@ export class UpdateVendorDto {
   @IsOptional()
   @IsString()
   coverImage?: string;
+
+  @ApiPropertyOptional({
+    description: 'Cloudinary public ID for the cover image',
+  })
+  @IsOptional()
+  @IsString()
+  coverImagePublicId?: string;
 
   @ApiPropertyOptional({
     description: 'Social media links',

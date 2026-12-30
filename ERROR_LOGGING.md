@@ -22,20 +22,13 @@ Located at `src/exceptions/detailed-exception.filter.ts`, this filter:
 - Logs detailed error information to the console
 - Provides structured error responses
 
-### 2. Enhanced Logging Interceptor
-
-Located at `src/interceptors/enhanced-logging.interceptor.ts`, this interceptor:
-- Logs all incoming requests with details
-- Logs all outgoing responses with timing information
-- Logs errors with detailed information
-
-### 3. Request Logger Middleware
+### 2. Request Logger Middleware
 
 Located at `src/middleware/request-logger.middleware.ts`, this middleware:
 - Logs basic HTTP request information
 - Tracks response status codes and response times
 
-### 4. Debug Logger Utility
+### 3. Debug Logger Utility
 
 Located at `src/utils/debug-logger.ts`, this utility:
 - Provides contextual logging with file and line information
@@ -57,9 +50,8 @@ When an exception occurs:
 
 For each request:
 1. The `RequestLoggerMiddleware` logs basic request information
-2. The `EnhancedLoggingInterceptor` logs detailed request data
-3. On response, it logs timing and status information
-4. On error, it logs detailed error information
+2. On response, it logs the status and request details
+3. Exception filters log application errors
 
 ## Log Output Format
 

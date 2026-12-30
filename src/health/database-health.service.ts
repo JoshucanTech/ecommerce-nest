@@ -1,30 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, Interval } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class DatabaseHealthService {
   private readonly logger = new Logger(DatabaseHealthService.name);
-  private latestHealthCheck: any = null;
 
   constructor(
     private prisma: PrismaService,
     private redisService: RedisService,
   ) {}
 
-  async checkDatabaseHealthCron() {
-    this.logger.log('Running scheduled database health check');
-    const result = await this.performDatabaseHealthCheck();
-    this.latestHealthCheck = result;
-    return result;
-  }
-
   // Method that can be called by the route
   async checkDatabaseHealth() {
-    const result = await this.performDatabaseHealthCheck();
-    this.latestHealthCheck = result;
-    return result;
+    return this.performDatabaseHealthCheck();
   }
 
   // Core logic for database health checking
@@ -114,9 +103,5 @@ export class DatabaseHealthService {
 
       return errorStatus;
     }
-  }
-
-  getLatestHealthCheck() {
-    return this.latestHealthCheck;
   }
 }

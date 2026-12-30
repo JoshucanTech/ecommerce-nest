@@ -55,6 +55,16 @@ export class CreateProductDto {
   images!: string[];
 
   @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Cloudinary public IDs in the same order as images; use an empty string for non-Cloudinary images.',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  imagePublicIds?: string[];
+
+  @ApiPropertyOptional({
     default: false,
   })
   @IsOptional()

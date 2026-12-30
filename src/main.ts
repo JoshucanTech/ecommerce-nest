@@ -1,19 +1,23 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe, ConsoleLogger, LogLevel } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { ConfigService } from '@nestjs/config';
-import { EnhancedLoggingInterceptor } from './interceptors/enhanced-logging.interceptor';
 import { DetailedExceptionFilter } from './exceptions/detailed-exception.filter';
 import { ValidationExceptionFilter } from './exceptions/validation-exception.filter';
 
 async function bootstrap() {
   // Set log levels for more detailed logging
   const app = await NestFactory.create(AppModule, {
-    logger: ['log', 'error', 'warn', 'debug', 'verbose'] as LogLevel[],
+    logger:
+      process.env.NODE_ENV === 'production'
+        ? ['log', 'error', 'warn']
+        : ['log', 'error', 'warn', 'debug', 'verbose'],
   });
 
-  const configService = app.get(ConfigService);
+  const configuredOrigins = (process.env.FRONTEND_URL ?? '')
+    .split(',')
+    .map((origin) => origin.trim().toLowerCase())
+    .filter(Boolean);
 
   // Enable CORS with proper configuration for credentials
   app.enableCors({
@@ -35,7 +39,11 @@ async function bootstrap() {
         normalizedOrigin === 'https://staging-mkthub.vercel.app' ||
         normalizedOrigin.endsWith('.onrender.com');
 
-      if (isLocalhost || isStaging) {
+      if (
+        isLocalhost ||
+        isStaging ||
+        configuredOrigins.includes(normalizedOrigin)
+      ) {
         callback(null, true);
       } else {
         callback(new Error('Not allowed by CORS'));
@@ -63,9 +71,6 @@ async function bootstrap() {
     new ValidationExceptionFilter(), // Handle validation errors first
     new DetailedExceptionFilter(), // Handle all other errors
   );
-
-  // Use our enhanced logging interceptor
-  app.useGlobalInterceptors(new EnhancedLoggingInterceptor());
 
   // Set global prefix
   app.setGlobalPrefix('api');

@@ -4,7 +4,7 @@
 
 Before running the application, ensure you have the following installed:
 
-- Node.js (version 16 or higher)
+- Node.js 22
 - PostgreSQL
 - Redis
 
@@ -89,6 +89,32 @@ npm run dev
 ```
 
 The application will be available at http://localhost:4000
+
+## Production deployment
+
+For a Docker deployment, use the `nest` directory as the build context and the
+default Docker target. The default target is the production image; Docker
+Compose explicitly selects the `dev` target for local development. The
+production image installs runtime dependencies only, applies committed Prisma
+migrations on startup, and starts the compiled application without a watcher.
+For a native Node.js deployment, use `npx prisma generate && npm run build` as
+the build command and `npm run start:prod` as the start command. The production
+start script applies committed Prisma migrations before launching Nest.
+
+Set `NODE_ENV=production`, `DATABASE_URL`, `JWT_ACCESS_SECRET`,
+`JWT_REFRESH_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+`CLOUDINARY_API_SECRET`, and any required payment, email, Redis, and frontend
+configuration in the hosting provider's environment settings. Public avatar,
+vendor, product, and category images are stored in Cloudinary with their URLs
+and public IDs persisted in the database. Private verification documents still
+use local storage and need a durable private object-storage backend before
+production use. Do not copy a local `.env` file into a production image.
+
+Render Free services are suitable for previews, not production commerce: free
+web services sleep while idle, local uploads are ephemeral, and free Postgres
+has limited storage, retention, and backup guarantees. Use durable managed
+database backups and private object storage for verification documents before
+handling production customer data.
 
 ## Health Check
 

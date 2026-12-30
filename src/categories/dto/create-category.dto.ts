@@ -24,6 +24,13 @@ export class CreateCategoryDto {
   image?: string;
 
   @ApiPropertyOptional({
+    description: 'Cloudinary public ID for the category image',
+  })
+  @IsOptional()
+  @IsString()
+  imagePublicId?: string;
+
+  @ApiPropertyOptional({
     description: 'Parent category ID',
     example: '123e4567-e89b-12d3-a456-426614174000',
   })

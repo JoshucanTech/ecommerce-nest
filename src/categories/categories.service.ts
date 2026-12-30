@@ -13,6 +13,13 @@ export class CategoriesService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, createCategoryDto: CreateCategoryDto) {
+    if (
+      createCategoryDto.imagePublicId &&
+      !createCategoryDto.imagePublicId.startsWith('commerce/categories/')
+    ) {
+      throw new BadRequestException('Invalid category image public ID');
+    }
+
     // Check if parent category exists if parentId is provided
     if (createCategoryDto.parentId) {
       const parentCategory = await this.prisma.category.findUnique({
@@ -61,8 +68,11 @@ export class CategoriesService {
       select: {
         id: true,
         name: true,
+        description: true,
         slug: true,
         image: true,
+        imagePublicId: true,
+        parentId: true,
         _count: {
           select: {
             products: {
@@ -136,6 +146,13 @@ export class CategoriesService {
   }
 
   async update(id: string, updateCategoryDto: UpdateCategoryDto) {
+    if (
+      updateCategoryDto.imagePublicId &&
+      !updateCategoryDto.imagePublicId.startsWith('commerce/categories/')
+    ) {
+      throw new BadRequestException('Invalid category image public ID');
+    }
+
     // Check if category exists
     const category = await this.prisma.category.findUnique({
       where: { id },
@@ -182,6 +199,10 @@ export class CategoriesService {
       where: { id },
       data: {
         ...updateCategoryDto,
+        ...(updateCategoryDto.image !== undefined &&
+          updateCategoryDto.imagePublicId === undefined && {
+            imagePublicId: null,
+          }),
         slug,
       },
     });

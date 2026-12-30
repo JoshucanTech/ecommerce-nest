@@ -1,13 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ProductCleanupService {
+  private readonly logger = new Logger(ProductCleanupService.name);
+
   constructor(private prisma: PrismaService) {}
 
-  // Run every day at midnight
-  @Cron('0 0 * * *')
+  @Cron('0 0 * * *', { timeZone: 'UTC' })
   async cleanOldEntries() {
     const threshold = new Date();
     threshold.setDate(threshold.getDate() - 30); // 30-day TTL
@@ -20,8 +21,8 @@ export class ProductCleanupService {
       },
     });
 
-    console.log(
-      `[Cleanup] Deleted ${result.count} expired recently viewed entries`,
+    this.logger.log(
+      `Deleted ${result.count} expired recently viewed entries`,
     );
   }
 }

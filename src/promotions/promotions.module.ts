@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PromotionsService } from './promotions.service';
 import { PromotionsController } from './promotions.controller';
-import { PrismaService } from 'src/prisma/prisma.service';
 import { CouponsService } from './coupons.service';
 import { CouponsController } from './coupons.controller';
 import { CouponsGateway } from './coupons.gateway';
@@ -24,7 +23,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     }),
   ],
   controllers: [PromotionsController, CouponsController],
-  providers: [PromotionsService, PrismaService, CouponsService, CouponsGateway],
+  providers: [PromotionsService, CouponsService, CouponsGateway],
   exports: [CouponsService, CouponsGateway],
 })
 export class PromotionsModule {}

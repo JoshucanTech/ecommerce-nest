@@ -7,6 +7,7 @@ model Product {
   quantity              Int                     @default(0)
   sku                   String                  @unique
   images                String[]
+  imagePublicIds        String[]                @default([])
   isPublished           Boolean                 @default(false)
   vendorId              String
   slug                  String                  @unique

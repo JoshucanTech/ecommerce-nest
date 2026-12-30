@@ -6,6 +6,7 @@ model User {
   lastName              String?
   phone                 String?
   avatar                String?
+  avatarPublicId        String?
   role                  UserRole                @default(BUYER)
   isActive              Boolean                 @default(true)
   emailVerified         Boolean                 @default(false)

@@ -13,12 +13,14 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
+import { diskStorage, memoryStorage } from 'multer';
 import { extname, resolve } from 'path';
 import { createReadStream, existsSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { UploadsService } from './uploads.service';
 import {
   ApiTags,
@@ -28,6 +30,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
+import { UserRole } from '@prisma/client';
 
 function hasExpectedPrivateDocumentPath(value: unknown, pathname: string) {
   if (typeof value !== 'string') return false;
@@ -36,6 +39,33 @@ function hasExpectedPrivateDocumentPath(value: unknown, pathname: string) {
   } catch {
     return false;
   }
+}
+
+function imageUploadOptions() {
+  return {
+    storage: memoryStorage(),
+    fileFilter: (
+      _req: Express.Request,
+      file: Express.Multer.File,
+      cb: (error: Error | null, acceptFile: boolean) => void,
+    ) => {
+      const isAllowedImage =
+        /\.(jpg|jpeg|png|gif|webp)$/i.test(file.originalname) &&
+        ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(
+          file.mimetype,
+        );
+
+      if (!isAllowedImage) {
+        return cb(
+          new BadRequestException('Upload a JPG, PNG, GIF, or WEBP image'),
+          false,
+        );
+      }
+
+      cb(null, true);
+    },
+    limits: { fileSize: 5 * 1024 * 1024 },
+  };
 }
 
 @ApiTags('uploads')
@@ -63,27 +93,7 @@ export class UploadsController {
     },
   })
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads/avatars',
-        filename: (req, file, cb) => {
-          const randomName = randomBytes(16).toString('hex');
-          cb(null, `${randomName}${extname(file.originalname)}`);
-        },
-      }),
-      fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(jpg|jpeg|png|gif|webp)$/)) {
-          return cb(
-            new BadRequestException('Only image files are allowed!'),
-            false,
-          );
-        }
-        cb(null, true);
-      },
-      limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB
-      },
-    }),
+    FileInterceptor('file', imageUploadOptions()),
   )
   async uploadAvatar(
     @UploadedFile() file: Express.Multer.File,
@@ -93,20 +103,23 @@ export class UploadsController {
       throw new BadRequestException('File is required');
     }
 
-    const publicUrl = this.uploadsService.getPublicUrl(
-      file.filename,
+    const uploadedImage = await this.uploadsService.uploadPublicImage(
+      file,
       'avatars',
     );
 
     // Update user avatar in database
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { avatar: publicUrl },
+      data: {
+        avatar: uploadedImage.url,
+        avatarPublicId: uploadedImage.publicId,
+      },
     });
 
     return {
       message: 'Avatar uploaded successfully',
-      url: publicUrl,
+      ...uploadedImage,
     };
   }
 
@@ -127,41 +140,69 @@ export class UploadsController {
     },
   })
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads/vendors',
-        filename: (req, file, cb) => {
-          const randomName = randomBytes(16).toString('hex');
-          cb(null, `${randomName}${extname(file.originalname)}`);
-        },
-      }),
-      fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(jpg|jpeg|png|gif|webp)$/)) {
-          return cb(
-            new BadRequestException('Only image files are allowed!'),
-            false,
-          );
-        }
-        cb(null, true);
-      },
-      limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB
-      },
-    }),
+    FileInterceptor('file', imageUploadOptions()),
   )
   async uploadVendorImage(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('File is required');
     }
 
-    const publicUrl = this.uploadsService.getPublicUrl(
-      file.filename,
+    const uploadedImage = await this.uploadsService.uploadPublicImage(
+      file,
       'vendors',
     );
 
     return {
       message: 'File uploaded successfully',
-      url: publicUrl,
+      ...uploadedImage,
+    };
+  }
+
+  @Post('product')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.VENDOR, UserRole.ADMIN, UserRole.SUB_ADMIN)
+  @ApiOperation({ summary: 'Upload a public product image' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(FileInterceptor('file', imageUploadOptions()))
+  async uploadProductImage(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('File is required');
+    }
+
+    return {
+      message: 'Product image uploaded successfully',
+      ...(await this.uploadsService.uploadPublicImage(file, 'products')),
+    };
+  }
+
+  @Post('category')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Upload a public category image' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(FileInterceptor('file', imageUploadOptions()))
+  async uploadCategoryImage(@UploadedFile() file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('File is required');
+    }
+
+    return {
+      message: 'Category image uploaded successfully',
+      ...(await this.uploadsService.uploadPublicImage(file, 'categories')),
     };
   }
 
@@ -173,7 +214,11 @@ export class UploadsController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: './uploads/riders',
+        destination: resolve(
+          process.cwd(),
+          'private-uploads',
+          'rider-documents',
+        ),
         filename: (req, file, cb) => {
           const randomName = randomBytes(16).toString('hex');
           cb(null, `${randomName}${extname(file.originalname).toLowerCase()}`);
@@ -207,7 +252,7 @@ export class UploadsController {
 
     return {
       message: 'Rider document uploaded successfully',
-      url: this.uploadsService.getPublicUrl(file.filename, 'riders'),
+      url: this.uploadsService.getPrivateRiderDocumentUrl(file.filename),
     };
   }
 

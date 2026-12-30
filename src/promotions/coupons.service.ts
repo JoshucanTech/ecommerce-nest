@@ -47,6 +47,7 @@ type CouponUser = {
 @Injectable()
 export class CouponsService {
   private readonly logger = new Logger(CouponsService.name);
+  private couponExpirationCheckRunning = false;
 
   constructor(
     private prisma: PrismaService,
@@ -54,18 +55,23 @@ export class CouponsService {
   ) {}
 
   /**
-   * Background task: checks for expired coupons every 10 seconds.
-   * Ensures expired coupons automatically transition to expired in real time
-   * and broadcasts the event to all frontends on all devices immediately.
+   * Checks for expired coupons once per minute and broadcasts the transition.
    */
-  @Interval(10000)
+  @Interval(60000)
   async handlePeriodicCouponExpiration() {
+    if (this.couponExpirationCheckRunning) {
+      return;
+    }
+
+    this.couponExpirationCheckRunning = true;
     try {
       await this.checkAndExpireCoupons();
     } catch (err) {
       this.logger.error(
         `Error in scheduled coupon expiration: ${this.getErrorMessage(err)}`,
       );
+    } finally {
+      this.couponExpirationCheckRunning = false;
     }
   }
 

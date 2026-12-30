@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { OrdersController } from './orders.controller';
-import { PrismaService } from '../prisma/prisma.service';
 import { RedisModule } from '../redis/redis.module';
 import { UsersModule } from '../users/users.module';
 import { ProductsModule } from '../products/products.module';
@@ -21,7 +20,7 @@ import { RbacModule } from '../common/rbac';
     PaymentsModule,
     RbacModule,
   ],
-  providers: [OrdersService, PrismaService],
+  providers: [OrdersService],
   exports: [OrdersService],
 })
 export class OrdersModule {}

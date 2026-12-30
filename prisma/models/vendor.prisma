@@ -1,43 +1,45 @@
 model Vendor {
-  id               String              @id @default(uuid())
-  userId           String              @unique
-  businessName     String
-  businessEmail    String              @unique
-  businessPhone    String
-  businessLogo     String?
-  description      String?
-  isVerified       Boolean             @default(false)
-  rating           Float               @default(0)
-  totalRatings     Int                 @default(0)
-  commissionRate   Float               @default(10)
-  slug             String              @unique
-  status           ApplicationStatus   @default(PENDING)
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  balance          Float               @default(0)
-  bankInfo         Json?
-  coverImage       String?
-  isActive         Boolean             @default(true)
-  socialMedia      Json?
-  website          String?
-  themeColor       String?             @default("#000000")
-  accentColor      String?             @default("#ffffff")
-  tagline          String?
-  customCSS        String?
-  userInteractions AdUserInteraction[]
-  advertisements   Advertisement[]
-  coupons          Coupon[]
-  flashSales       FlashSale[]
-  inventory        Inventory[]
-  OrderShipping    OrderShipping[]
-  orders           Order[]             @relation("VendorOrders")
-  products         Product[]
-  categories       Category[]
-  ShippingPolicy   ShippingPolicy[]
-  businessAddress  VendorAddress[]
-  VendorShipping   VendorShipping[]
-  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  Shipping         Shipping[]          @relation("ShippingToVendor")
+  id                   String              @id @default(uuid())
+  userId               String              @unique
+  businessName         String
+  businessEmail        String              @unique
+  businessPhone        String
+  businessLogo         String?
+  businessLogoPublicId String?
+  description          String?
+  isVerified           Boolean             @default(false)
+  rating               Float               @default(0)
+  totalRatings         Int                 @default(0)
+  commissionRate       Float               @default(10)
+  slug                 String              @unique
+  status               ApplicationStatus   @default(PENDING)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  balance              Float               @default(0)
+  bankInfo             Json?
+  coverImage           String?
+  coverImagePublicId   String?
+  isActive             Boolean             @default(true)
+  socialMedia          Json?
+  website              String?
+  themeColor           String?             @default("#000000")
+  accentColor          String?             @default("#ffffff")
+  tagline              String?
+  customCSS            String?
+  userInteractions     AdUserInteraction[]
+  advertisements       Advertisement[]
+  coupons              Coupon[]
+  flashSales           FlashSale[]
+  inventory            Inventory[]
+  OrderShipping        OrderShipping[]
+  orders               Order[]             @relation("VendorOrders")
+  products             Product[]
+  categories           Category[]
+  ShippingPolicy       ShippingPolicy[]
+  businessAddress      VendorAddress[]
+  VendorShipping       VendorShipping[]
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Shipping             Shipping[]          @relation("ShippingToVendor")
 
   @@map("vendors")
 }

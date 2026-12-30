@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -32,6 +33,27 @@ const productListSelect = {
   },
 } as const;
 
+function normalizeImagePublicIds(images: string[], publicIds?: string[]) {
+  const normalizedIds = publicIds ?? images.map(() => '');
+
+  if (normalizedIds.length !== images.length) {
+    throw new BadRequestException(
+      'Product image public IDs must match the number and order of images',
+    );
+  }
+
+  if (
+    normalizedIds.some(
+      (publicId) =>
+        publicId !== '' && !publicId.startsWith('commerce/products/'),
+    )
+  ) {
+    throw new BadRequestException('Invalid product image public ID');
+  }
+
+  return normalizedIds;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -58,10 +80,15 @@ export class ProductsService {
     });
 
     const { categoryIds, ...rest } = createProductDto;
+    const imagePublicIds = normalizeImagePublicIds(
+      rest.images,
+      rest.imagePublicIds,
+    );
 
     const product = await this.prisma.product.create({
       data: {
         ...rest,
+        imagePublicIds,
         slug,
         vendorId: vendor.id,
         ...(categoryIds &&
@@ -434,12 +461,32 @@ export class ProductsService {
       });
     }
 
-    const { categoryIds, ...rest } = updateProductDto;
+    const { categoryIds, images, imagePublicIds, ...rest } = updateProductDto;
+    const imagesAreUnchanged =
+      images === undefined ||
+      (images.length === product.images.length &&
+        images.every((image, index) => image === product.images[index]));
+    const reusableImagePublicIds =
+      imagesAreUnchanged &&
+      product.imagePublicIds.length === product.images.length
+        ? product.imagePublicIds
+        : undefined;
+    const imageData =
+      images === undefined && imagePublicIds === undefined
+        ? {}
+        : {
+            images: images ?? product.images,
+            imagePublicIds: normalizeImagePublicIds(
+              images ?? product.images,
+              imagePublicIds ?? reusableImagePublicIds,
+            ),
+          };
 
     const updatedProduct = await this.prisma.product.update({
       where: { id },
       data: {
         ...rest,
+        ...imageData,
         slug,
         ...(categoryIds && {
           categories: {

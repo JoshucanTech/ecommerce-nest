@@ -21,34 +21,14 @@ COPY . .
 RUN npx prisma generate
 RUN npm run build
 
-# Stage 4: Runner (Production)
-FROM base AS runner
-ENV NODE_ENV=production
+# Install only runtime dependencies for the production image.
+FROM base AS production-deps
+COPY package.json package-lock.json* ./
+COPY prisma ./prisma/
+RUN npm ci --omit=dev --legacy-peer-deps
+RUN npx prisma generate
 
-# Security: Create non-root user
-RUN addgroup --system --gid 1001 nestjs
-RUN adduser --system --uid 1001 nestjs
-
-# Copy built application and production node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/start.sh ./start.sh
-
-RUN chmod +x ./start.sh
-RUN chown -R nestjs:nestjs /app
-
-USER nestjs
-
-EXPOSE 4000
-ENV PORT=4000
-ENV HOST=0.0.0.0
-
-# Using a start script for migrations/health check logic
-CMD ["./start.sh"]
-
-# Stage 5: Development (HMR / Watch Mode)
+# Stage 4: Development (HMR / Watch Mode)
 FROM deps AS dev
 ENV NODE_ENV=development
 WORKDIR /app
@@ -65,3 +45,26 @@ ENV HOST=0.0.0.0
 # Using npm run start:dev for NestJS watch mode
 # Using npx prisma migrate dev with auto-naming for smooth Docker dev workflow
 CMD ["sh", "-c", "npx prisma migrate dev --name sync_schema --skip-seed && npm run start:dev"]
+
+# Stage 5: Runner (Production). Keep this last so it is the default build target.
+FROM base AS runner
+ENV NODE_ENV=production
+
+RUN addgroup --system --gid 1001 nestjs
+RUN adduser --system --uid 1001 nestjs
+
+COPY --from=builder /app/dist ./dist
+COPY --from=production-deps /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/start.sh ./start.sh
+
+RUN chmod +x ./start.sh && chown -R nestjs:nestjs /app
+
+USER nestjs
+
+EXPOSE 4000
+ENV PORT=4000
+ENV HOST=0.0.0.0
+
+CMD ["./start.sh"]

@@ -6,15 +6,16 @@ export class RequestLoggerMiddleware implements NestMiddleware {
   private logger = new Logger('HTTP');
 
   use(request: Request, response: Response, next: NextFunction): void {
-    const { ip, method, originalUrl } = request;
-    const userAgent = request.get('user-agent') || '';
+    const { ip, method } = request;
+    const path = request.originalUrl.split('?')[0];
+    const startedAt = Date.now();
 
     response.on('finish', () => {
       const { statusCode } = response;
       const contentLength = response.get('content-length');
 
       this.logger.log(
-        `${method} ${originalUrl} ${statusCode} - ${contentLength}b sent to ${ip} - User-Agent: ${userAgent}`,
+        `${method} ${path} ${statusCode} ${Date.now() - startedAt}ms - ${contentLength ?? 0}b - ${ip}`,
       );
     });
 
