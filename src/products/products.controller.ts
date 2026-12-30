@@ -515,8 +515,6 @@ export class ProductsController {
   }
 
   @Post(':id/viewers')
-  @Public()
-  // @UseGuards(OptionalJwtGuard)
   @Session()
   addViewer(
     @Param('id') productId: string,
@@ -524,10 +522,6 @@ export class ProductsController {
     @Req() req: Request,
   ) {
     const userId = user?.id || req.headers['x-anonymous-id']?.toString();
-    // console.log('The user id for post addViewer is now aaa: ', req);
-    console.log('user: ', user);
-    // console.log('req: ', req);
-    console.log('req.headers x-anonymous-id: ', req.headers['x-anonymous-id']);
 
     if (!userId) {
       throw new BadRequestException('User ID or anonymous ID is required');
@@ -536,15 +530,13 @@ export class ProductsController {
   }
 
   @Delete(':id/viewers')
-  @Public()
-  // @Session()
+  @Session()
   removeViewer(
     @Param('id') productId: string,
     @CurrentUser() user: any,
     @Req() req: Request,
   ) {
     const userId = user?.id || req?.headers['x-anonymous-id']?.toString();
-    // console.log('The user id for post addViewer is now: ', req);
 
     if (!userId) {
       throw new BadRequestException('User ID or anonymous ID is required');

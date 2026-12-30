@@ -1,0 +1,106 @@
+# Display name shown in the GitHub Actions tab.
+name: Nest CI
+
+# Run checks for pull requests and updates to the deployment branches.
+on:
+  # Validate proposed changes before they are merged into a deployment branch.
+  pull_request:
+    branches:
+      - main
+      - master
+  # Re-run the same checks when deployment branches receive a direct push.
+  push:
+    branches:
+      - main
+      - master
+  # Allow an authorized maintainer to start the checks manually.
+  workflow_dispatch:
+
+# Give this workflow only read access to repository contents.
+permissions:
+  contents: read
+
+# Cancel an older run when a newer commit is pushed to the same branch.
+concurrency:
+  group: nest-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Define the pre-deployment verification job.
+jobs:
+  verify:
+    # Name of the required status check to select in branch protection.
+    name: Verify Nest backend
+    # Use a clean GitHub-hosted Linux runner for every run.
+    runs-on: ubuntu-latest
+    # Stop an unexpectedly stuck run instead of consuming runner time indefinitely.
+    timeout-minutes: 30
+
+    # Start an isolated PostgreSQL instance so the full migration history is tested.
+    services:
+      postgres:
+        # Pin the major PostgreSQL version used by the CI database.
+        image: postgres:16
+        # Create a disposable database with non-production test credentials.
+        env:
+          POSTGRES_DB: ecommerce
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        # Expose PostgreSQL to the runner for Prisma migration checks.
+        ports:
+          - 5432:5432
+        # Wait until PostgreSQL accepts connections before starting steps.
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ecommerce"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Supply CI-only settings; no production .env file or secret is needed.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ecommerce?schema=public
+      NODE_ENV: test
+
+    # Run dependency setup, schema checks, all tests, type checking, and compilation.
+    steps:
+      # Check out the exact commit GitHub is validating.
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Install the Node version used by the backend Docker image and cache npm downloads.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Install the lockfile's exact dependency versions with the project's peer-dependency setting.
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # Generate Prisma Client from the committed schema before type checking or compiling.
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      # Verify the Prisma schema is valid without connecting to a production database.
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      # Apply every committed migration to the disposable database to verify a clean deployment path.
+      - name: Verify database migrations
+        run: npx prisma migrate deploy
+
+      # Run every Jest unit test in CI mode, serially, with watch mode disabled.
+      - name: Run unit tests
+        run: npm run test:ci
+
+      # Fail if the backend has TypeScript errors.
+      - name: Type-check backend
+        run: npm run typecheck
+
+      # Compile the production NestJS application.
+      - name: Build backend
+        run: npm run build
+
+      # The current npm lint script includes --fix and the repository has existing lint failures.
+      # Keep CI deterministic; add a non-mutating lint gate after the baseline is cleaned up.
