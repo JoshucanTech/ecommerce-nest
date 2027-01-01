@@ -10,6 +10,7 @@ FROM base AS deps
 COPY package.json package-lock.json* ./
 # Copy Prisma schema early to cache Prisma Client generation if schema hasn't changed
 COPY prisma ./prisma/
+COPY prisma.config.ts ./prisma.config.ts
 RUN npm ci --legacy-peer-deps
 
 # Stage 3: Builder
@@ -25,8 +26,11 @@ RUN npm run build
 FROM base AS production-deps
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
+COPY prisma.config.ts ./prisma.config.ts
 RUN npm ci --omit=dev --legacy-peer-deps
 RUN npx prisma generate
+# Fail the image build if Prisma Client was generated without application enums.
+RUN node -e "const { UserRole } = require('@prisma/client'); if (!UserRole || UserRole.BUYER !== 'BUYER') throw new Error('Generated Prisma Client is missing UserRole; verify prisma.config.ts and the modular schema.');"
 
 # Stage 4: Development (HMR / Watch Mode)
 FROM deps AS dev
@@ -57,6 +61,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/start.sh ./start.sh
 
 RUN chmod +x ./start.sh && chown -R nestjs:nestjs /app
